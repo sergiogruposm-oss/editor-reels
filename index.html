@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Editor de Reels · Grupo SM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#22356D; --navy-deep:#101B3A; --navy-soft:#EDF1F8; --ink:#1C2333; --text:#4A5265;
+    --line:#E6E9F0; --bg:#F6F7FA; --surface:#FFFFFF; --danger:#C0392B;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;
+    display:grid;grid-template-rows:60px minmax(0,1fr) 196px;height:100vh;overflow:hidden;
+  }
+  h2{font:600 12px/1 Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);margin:0 0 12px}
+  button,select,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px}
+  button:hover{border-color:#C9CCD3}
+  button.primary{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--navy-deep)}
+  button.danger{color:var(--danger)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .muted{color:#8A90A0;font-size:13px}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand img{width:34px;height:34px}
+  .brand b{font:700 16px Montserrat,sans-serif;color:var(--navy)}
+  .brand span{color:#8A90A0;font-size:13px}
+  header .actions{display:flex;gap:8px}
+
+  main{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;min-height:0}
+  aside{overflow-y:auto;padding:18px;background:var(--surface)}
+  aside.left{border-right:1px solid var(--line)}
+  aside.right{border-left:1px solid var(--line)}
+  aside section{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+  aside section:last-child{border-bottom:0}
+  label{display:block;font-size:12px;font-weight:500;color:var(--text);margin-bottom:10px}
+  label input:not([type=range]),label select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--ink)}
+  label input:focus,label select:focus{outline:2px solid var(--navy-soft);border-color:var(--navy)}
+  input[type=range]{width:100%;accent-color:var(--navy);margin-top:6px}
+  label.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+  label.check input{width:16px;height:16px;accent-color:var(--navy);margin:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+
+  .drop{display:block;border:2px dashed #C9CCD3;border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;color:var(--text);background:var(--bg);transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--navy);background:var(--navy-soft)}
+  .drop strong{color:var(--navy);font-size:15px}
+  .filebtn{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px;color:var(--ink);font-weight:400;margin-bottom:6px}
+  .filebtn:hover{border-color:#C9CCD3}
+
+  .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .styles button{padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+  .styles button.on{outline:2px solid var(--navy);border-color:var(--navy)}
+  .sw{display:flex;width:44px;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .sw i{flex:1}
+  .tips ol{margin:0;padding-left:18px;color:var(--text);font-size:13px}
+  .tips li{margin-bottom:6px}
+
+  .stage{display:flex;flex-direction:column;align-items:center;min-height:0;padding:16px 16px 10px;gap:10px}
+  .canvasWrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;width:100%}
+  #cv{height:100%;width:auto;max-width:100%;aspect-ratio:9/16;border-radius:16px;background:#000;box-shadow:0 10px 30px rgba(16,27,58,.25)}
+  .transport{display:flex;align-items:center;gap:10px;width:min(520px,100%)}
+  .transport button{width:40px;height:40px;border-radius:50%;padding:0;font-size:15px;background:var(--navy);color:#fff;border:0}
+  .transport input{flex:1;margin:0}
+  #time{font-variant-numeric:tabular-nums;color:var(--text);font-size:13px;min-width:86px;text-align:right}
+  #recBar{display:flex;align-items:center;gap:10px;background:var(--navy-deep);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px}
+  #recBar[hidden]{display:none}
+  #recBar .dot{width:10px;height:10px;border-radius:50%;background:#ff4d4d;animation:blink 1s infinite}
+  #recBar progress{width:140px}
+  #recBar button{padding:4px 10px;font-size:12px}
+  @keyframes blink{50%{opacity:.25}}
+  body.busy aside,body.busy .timelineBox,body.busy header .actions,body.busy .transport{pointer-events:none;opacity:.55}
+
+  .timelineBox{background:var(--surface);border-top:1px solid var(--line);padding:12px 20px;display:flex;flex-direction:column;min-width:0}
+  .tlHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .tlHead h2{margin:0}
+  #tlInfo{font-size:12px;color:#8A90A0}
+  #timeline{overflow-x:auto;overflow-y:hidden;flex:1;padding-bottom:6px}
+  .track{position:relative;display:flex;height:112px;min-width:100%}
+  .blk{position:relative;height:100%;flex:none;border-radius:8px;background:#ccd center/cover no-repeat;box-shadow:inset 0 0 0 2px #fff;cursor:pointer;overflow:hidden;user-select:none}
+  .blk::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(0,0,0,.65))}
+  .blk.sel{box-shadow:inset 0 0 0 3px var(--navy),inset 0 0 0 5px #fff}
+  .blk .meta{position:absolute;left:8px;right:8px;bottom:6px;z-index:1;color:#fff;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .blk .meta b{display:block;font-size:12px}
+  .blk .tag{position:absolute;top:6px;left:6px;z-index:1;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px}
+  .blk.outro{background:var(--navy);cursor:default}
+  .blk.outro::after{display:none}
+  .blk.dragging{opacity:.4}
+  .blk.dropL{box-shadow:inset 4px 0 0 #ff8a00}
+  .blk.dropR{box-shadow:inset -4px 0 0 #ff8a00}
+  .playhead{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ff4d4d;pointer-events:none;z-index:3}
+  .playhead::before{content:"";position:absolute;top:-2px;left:-5px;border:6px solid transparent;border-top-color:#ff4d4d}
+  .tlEmpty{display:flex;align-items:center;justify-content:center;height:112px;border:2px dashed var(--line);border-radius:10px;color:#8A90A0;width:100%}
+
+  dialog{border:0;border-radius:16px;padding:22px;max-width:420px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(16,27,58,.5)}
+  dialog video{width:100%;max-height:55vh;border-radius:10px;background:#000;display:block;margin:12px 0}
+  dialog h3{margin:0;font:700 18px Montserrat,sans-serif;color:var(--navy)}
+  dialog .row{justify-content:flex-end}
+  dialog a.primary{background:var(--navy);color:#fff;text-decoration:none;border-radius:8px;padding:8px 14px;font-weight:600}
+  #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  #toast.on{opacity:1}
+
+  @media (max-width:1000px){
+    body{display:block;height:auto;overflow:auto}
+    header{flex-wrap:wrap;gap:8px;padding:10px 16px}
+    .brand span{display:none}
+    header .actions{flex-wrap:wrap}
+    main{display:flex;flex-direction:column}
+    .stage{order:-1}
+    .canvasWrap{height:70vh}
+    aside{border:0!important}
+    .timelineBox{min-height:196px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img id="hdrLogo" alt=""><b>Editor de Reels</b><span>Grupo SM · prototipo</span></div>
+  <div class="actions">
+    <button id="btnEntrada" hidden>Cargar carpeta «entrada»</button>
+    <button id="btnDemo">Cargar ejemplo</button>
+    <button id="btnExport" class="primary">Exportar vídeo</button>
+  </div>
+</header>
+
+<main>
+  <aside class="left">
+    <section>
+      <h2>1 · Fotos y vídeos</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept="image/*,video/*" multiple hidden>
+        <strong>Arrastra aquí</strong> o haz clic<br>
+        <span class="muted">Fotos y vídeos del inmueble</span>
+      </label>
+    </section>
+    <section>
+      <h2>Clip seleccionado</h2>
+      <div id="clipEmpty" class="muted">Haz clic en un clip de la línea de tiempo para editarlo.</div>
+      <div id="clipForm" hidden>
+        <label>Texto en pantalla
+          <input id="clipCaption" placeholder="Ej.: Cocina reformada" maxlength="60">
+        </label>
+        <label>Duración: <b id="clipDurVal"></b>
+          <input type="range" id="clipDur" min="1" max="10" step="0.5">
+        </label>
+        <label id="trimRow">Empieza en el segundo: <b id="clipTrimVal"></b>
+          <input type="range" id="clipTrim" min="0" step="0.1">
+        </label>
+        <label id="soundRow" class="check"><input type="checkbox" id="clipSound"> Sonido original del vídeo</label>
+        <label>Encuadre
+          <select id="clipFit">
+            <option value="cover">Pantalla completa (con movimiento)</option>
+            <option value="contain">Foto entera (fondo difuminado)</option>
+          </select>
+        </label>
+        <div class="row">
+          <button id="clipLeft" title="Mover antes">◀</button>
+          <button id="clipRight" title="Mover después">▶</button>
+          <button id="clipDel" class="danger">Quitar</button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Música</h2>
+      <label class="filebtn"><input type="file" id="musicInput" accept="audio/*" hidden>Elegir canción…</label>
+      <div id="musicName" class="muted">Sin música</div>
+      <label style="margin-top:10px">Volumen
+        <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.8">
+      </label>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div id="recBar" hidden>
+      <span class="dot"></span><span id="recText">Grabando el vídeo… no cambies de pestaña</span>
+      <progress id="recProg" max="1" value="0"></progress>
+      <button id="recCancel">Cancelar</button>
+    </div>
+    <div class="canvasWrap"><canvas id="cv" width="1080" height="1920"></canvas></div>
+    <div class="transport">
+      <button id="btnPlay" aria-label="Reproducir">▶</button>
+      <input type="range" id="scrub" min="0" max="1" step="0.01" value="0">
+      <span id="time">0:00 / 0:00</span>
+    </div>
+  </section>
+
+  <aside class="right">
+    <section>
+      <h2>2 · Datos del inmueble</h2>
+      <div class="grid2">
+        <label>Operación
+          <select id="f_op"><option>En venta</option><option>En alquiler</option><option>Novedad</option><option>Rebajado</option><option>Vendido</option><option>Alquilado</option></select>
+        </label>
+        <label>Tipo
+          <select id="f_tipo"><option>Piso</option><option>Ático</option><option>Dúplex</option><option>Casa</option><option>Chalet</option><option>Estudio</option><option>Local</option><option>Terreno</option></select>
+        </label>
+      </div>
+      <label>Zona <input id="f_zona" placeholder="Ej.: Centro"></label>
+      <label>Precio <input id="f_precio" placeholder="Ej.: 185.000 €"></label>
+      <div class="grid3">
+        <label>m² <input id="f_m2" inputmode="numeric" placeholder="95"></label>
+        <label>Hab. <input id="f_hab" inputmode="numeric" placeholder="3"></label>
+        <label>Baños <input id="f_ban" inputmode="numeric" placeholder="2"></label>
+      </div>
+      <label>Extras <input id="f_extras" placeholder="Terraza · Garaje · Ascensor"></label>
+      <label>Teléfono <input id="f_tel"></label>
+      <label>Web <input id="f_web"></label>
+    </section>
+    <section>
+      <h2>3 · Estilo</h2>
+      <div class="styles" id="styles"></div>
+    </section>
+    <section class="tips">
+      <h2>Cómo se usa</h2>
+      <ol>
+        <li>Arrastra las fotos y vídeos del piso.</li>
+        <li>Rellena los datos: salen solos en el vídeo.</li>
+        <li>Ordena los clips arrastrándolos abajo y ponles texto.</li>
+        <li>Elige música y estilo, y pulsa <b>Exportar vídeo</b>.</li>
+      </ol>
+    </section>
+  </aside>
+</main>
+
+<footer class="timelineBox">
+  <div class="tlHead"><h2>Línea de tiempo</h2><span id="tlInfo"></span></div>
+  <div id="timeline"></div>
+</footer>
+
+<dialog id="resultDlg">
+  <h3>¡Vídeo listo!</h3>
+  <video id="resultVideo" controls playsinline></video>
+  <p class="muted" id="resultNote"></p>
+  <div class="row">
+    <button id="resultClose">Cerrar</button>
+    <a id="resultDl" class="primary" download>Descargar vídeo</a>
+  </div>
+</dialog>
+<div id="toast"></div>
+
+<script src="logos.js"></script>
+<script>
+/* ============================================================
+   Editor de Reels · Grupo SM (prototipo)
+   - Todo ocurre en el navegador: los archivos no se suben a ningún sitio.
+   - El vídeo se "pinta" fotograma a fotograma en un <canvas> de 1080×1920
+     y se graba con MediaRecorder al exportar.
+   ============================================================ */
+const W = 1080, H = 1920, FPS = 30;
+const TD = 0.5;      // duración del fundido entre clips (s)
+const INTRO = 3.2;   // portada con tipo, zona y precio (s)
+const OUTRO = 3.5;   // cierre con logo y teléfono (s)
+const PPS = 64;      // píxeles por segundo en la línea de tiempo
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), cx = cv.getContext('2d');
+
+const STYLES = {
+  marca: {
+    label: 'Marca SM', swatch: ['#22356D', '#FFFFFF'],
+    title: '800 {s}px Montserrat, system-ui, sans-serif', titleUpper: false,
+    badgeBg: '#FFFFFF', badgeText: '#22356D', price: '#FFFFFF', priceBlock: null,
+    panelBg: 'rgba(34,53,109,0.94)', panelText: '#FFFFFF', panelAccent: '#C9CCD3', panelPrice: '#FFFFFF', panelLine: null,
+    cap: '600 52px Montserrat, system-ui, sans-serif', capBg: 'rgba(255,255,255,0.95)', capText: '#22356D', capUpper: false
+  },
+  elegante: {
+    label: 'Elegante', swatch: ['#101B3A', '#C9A45C'],
+    title: '700 {s}px "Playfair Display", Georgia, serif', titleUpper: false,
+    badgeBg: '#C9A45C', badgeText: '#101B3A', price: '#E8CD8E', priceBlock: null,
+    panelBg: 'rgba(16,27,58,0.88)', panelText: '#FFFFFF', panelAccent: '#C9A45C', panelPrice: '#E8CD8E', panelLine: '#C9A45C',
+    cap: 'italic 500 60px "Playfair Display", Georgia, serif', capBg: null, capText: '#FFFFFF', capUpper: false
+  },
+  impacto: {
+    label: 'Impacto', swatch: ['#FFD400', '#111111'],
+    title: '800 {s}px Montserrat, system-ui, sans-serif', titleUpper: true,
+    badgeBg: '#FFD400', badgeText: '#111111', price: '#111111', priceBlock: '#FFD400',
+    panelBg: 'rgba(255,255,255,0.97)', panelText: '#111111', panelAccent: '#22356D', panelPrice: '#111111', panelLine: '#FFD400',
+    cap: '800 54px Montserrat, system-ui, sans-serif', capBg: '#FFD400', capText: '#111111', capUpper: true
+  }
+};
+
+/* ---------- Estado ---------- */
+let clips = [];          // {id,type,el,url,thumb,w,h,dur,trim,max,caption,fit}
+let segs = [], total = 0;
+let t = 0, playing = false, startPerf = 0, startT = 0, onEnded = null;
+let selectedId = null, styleKey = 'marca', nextId = 1;
+const data = { op: 'En venta', tipo: 'Piso', zona: '', precio: '', m2: '', hab: '', ban: '', extras: '', tel: '697 653 172', web: 'inmobiliariagruposm.com' };
+
+/* ---------- Logos ---------- */
+const logoSm = new Image(), logoFull = new Image();
+let outroBg = '#24366F';
+logoSm.src = window.LOGOS.sm; logoFull.src = window.LOGOS.full;
+$('hdrLogo').src = window.LOGOS.sm;
+logoFull.onload = () => {
+  try { // tomamos el azul exacto del fondo del logo para el cierre
+    const c = document.createElement('canvas'); c.width = c.height = 4;
+    const g = c.getContext('2d'); g.drawImage(logoFull, 0, 0, 4, 4, 0, 0, 4, 4);
+    const [r, gg, b] = g.getImageData(1, 1, 1, 1).data; outroBg = `rgb(${r},${gg},${b})`;
+  } catch (e) {}
+  render();
+};
+logoSm.onload = () => render();
+
+/* ---------- Utilidades ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const fmt = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const st = () => STYLES[styleKey];
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+function setSpacing(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
+function rr(ctx, x, y, w, h, r) {
+  r = Math.min(r, h / 2, w / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function wrap(ctx, text, maxW) {
+  const words = String(text).split(/\s+/).filter(Boolean), lines = []; let line = '';
+  for (const w of words) { const test = line ? line + ' ' + w : w; if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
+  if (line) lines.push(line); return lines;
+}
+function shadow(ctx, on, blur = 24) { ctx.shadowColor = on ? 'rgba(0,0,0,0.45)' : 'transparent'; ctx.shadowBlur = on ? blur : 0; ctx.shadowOffsetY = on ? 4 : 0; }
+const specs = () => [data.m2 && `${data.m2} m²`, data.hab && `${data.hab} hab.`, data.ban && `${data.ban} ${data.ban == 1 ? 'baño' : 'baños'}`].filter(Boolean).join('   ·   ');
+const titleText = () => data.zona ? `${data.tipo} en ${data.zona}` : data.tipo;
+
+/* ---------- Línea de tiempo (modelo) ---------- */
+function buildSegs() {
+  segs = []; let s = 0;
+  clips.forEach((c, k) => { segs.push({ type: c.type, clip: c, start: s, dur: c.dur, idx: k }); s += c.dur; });
+  if (clips.length) { segs.push({ type: 'outro', start: s, dur: OUTRO }); s += OUTRO; }
+  total = s; if (t > total) t = total;
+}
+function locate(time) {
+  for (let i = segs.length - 1; i >= 0; i--) if (time >= segs[i].start) return { i, local: time - segs[i].start };
+  return { i: 0, local: 0 };
+}
+
+/* ---------- Dibujo ---------- */
+const blurC = document.createElement('canvas'); blurC.width = 27; blurC.height = 48;
+const blurX = blurC.getContext('2d');
+
+function srcReady(c) { return c.type !== 'video' || c.el.readyState >= 2; }
+
+function drawClip(c, local, alpha) {
+  if (!srcReady(c)) return;
+  const ctx = cx, el = c.el, sw = c.w, sh = c.h;
+  const p = easeInOut(local / c.dur);
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (c.fit === 'contain') {
+    // fondo: la misma imagen muy reducida y ampliada = difuminado barato que funciona en todos los navegadores
+    blurX.drawImage(el, 0, 0, blurC.width, blurC.height);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(blurC, -40, -40, W + 80, H + 80);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, 0, W, H);
+    const z = 1 + 0.04 * p, r = Math.min(W / sw, H / sh) * z, dw = sw * r, dh = sh * r;
+    ctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    const landscape = sw / sh > W / H;
+    const dir = c.idx % 2 ? -1 : 1;
+    let z = 1, ox = 0, oy = 0;
+    if (c.type === 'image') {
+      if (landscape) { z = 1.04 + 0.03 * p; ox = dir * (p * 2 - 1); }        // barrido lateral por la estancia
+      else { z = dir > 0 ? 1 + 0.12 * p : 1.12 - 0.12 * p; oy = (p - .5) * .3; } // acercar / alejar
+    }
+    const r = Math.max(W / sw, H / sh) * z, dw = sw * r, dh = sh * r;
+    const ex = dw - W, ey = dh - H;
+    const x = -ex / 2 + ox * ex / 2 * 0.85, y = -ey / 2 + oy * ey / 2;
+    ctx.drawImage(el, x, y, dw, dh);
+  }
+  ctx.restore();
+}
+
+function drawOutro(local, alpha) {
+  const ctx = cx; ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = outroBg; ctx.fillRect(0, 0, W, H);
+  const e = easeOut(local / 0.8), e2 = easeOut((local - 0.35) / 0.8);
+  if (logoFull.complete && logoFull.naturalWidth) {
+    const lw = 900, lh = lw * logoFull.naturalHeight / logoFull.naturalWidth;
+    ctx.globalAlpha = alpha * e;
+    ctx.drawImage(logoFull, (W - lw) / 2, 330 - 40 * (1 - e), lw, lh);
+  }
+  ctx.globalAlpha = alpha * e2;
+  const dy = 40 * (1 - e2);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 56px Montserrat, system-ui, sans-serif';
+  ctx.fillText('¿Te interesa?', W / 2, 1060 + dy);
+  ctx.font = '500 34px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 6);
+  ctx.globalAlpha = alpha * e2 * 0.8; ctx.fillText('LLÁMANOS O ESCRÍBENOS', W / 2, 1130 + dy); setSpacing(ctx, 0);
+  ctx.globalAlpha = alpha * e2;
+  if (data.tel) {
+    ctx.font = '800 84px Montserrat, system-ui, sans-serif';
+    const tw = ctx.measureText(data.tel).width + 120;
+    rr(ctx, (W - tw) / 2, 1180 + dy, tw, 150, 75); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.fillStyle = outroBg; ctx.fillText(data.tel, W / 2, 1285 + dy);
+  }
+  if (data.web) { ctx.font = '500 40px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(data.web, W / 2, 1420 + dy); }
+  ctx.restore();
+}
+
+function drawSeg(seg, local, alpha) { if (seg.type === 'outro') drawOutro(local, alpha); else drawClip(seg.clip, local, alpha); }
+
+function drawShade(alpha) { // degradados para que el texto se lea sobre cualquier foto
+  const ctx = cx; ctx.save(); ctx.globalAlpha = alpha;
+  let g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420);
+  g = ctx.createLinearGradient(0, 950, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
+  ctx.fillStyle = g; ctx.fillRect(0, 950, W, H - 950);
+  ctx.restore();
+}
+
+function drawBrandTag(alpha) {
+  if (!logoSm.complete || !logoSm.naturalWidth) return;
+  const ctx = cx, r = 62, x = W - 70 - r, y = 250;
+  ctx.save(); ctx.globalAlpha = alpha; shadow(ctx, true, 18);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill(); shadow(ctx, false);
+  const s = r * 1.72; ctx.drawImage(logoSm, x - s / 2, y - s / 2, s, s);
+  ctx.restore();
+}
+
+function drawIntro(time) {
+  if (time > INTRO) return 0;
+  const a = clamp(time / 0.5) * (1 - clamp((time - (INTRO - 0.45)) / 0.45));
+  if (a <= 0) return 0;
+  const S = st(), ctx = cx, e = easeOut(time / 0.7), dy = 50 * (1 - e);
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // franja oscura detrás de la portada para que se lea sobre fotos claras
+  const band = ctx.createLinearGradient(0, 480, 0, 1260);
+  band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(0.3, 'rgba(0,0,0,0.42)'); band.addColorStop(0.7, 'rgba(0,0,0,0.42)'); band.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = band; ctx.fillRect(0, 480, W, 780);
+  // etiqueta (EN VENTA…)
+  let y = 700 + dy;
+  ctx.font = '700 40px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 6);
+  const badge = data.op.toUpperCase(), bw = ctx.measureText(badge).width + 64;
+  shadow(ctx, true, 18); rr(ctx, (W - bw) / 2, y - 38, bw, 76, 38); ctx.fillStyle = S.badgeBg; ctx.fill(); shadow(ctx, false);
+  ctx.fillStyle = S.badgeText; ctx.fillText(badge, W / 2, y + 2); setSpacing(ctx, 0);
+  // título
+  const tt = S.titleUpper ? titleText().toUpperCase() : titleText();
+  let size = 104; ctx.font = S.title.replace('{s}', size);
+  let lines = wrap(ctx, tt, 920);
+  if (lines.length > 2) { size = 84; ctx.font = S.title.replace('{s}', size); lines = wrap(ctx, tt, 920); }
+  y += 130; shadow(ctx, true); ctx.fillStyle = '#FFFFFF';
+  lines.slice(0, 3).forEach((l, k) => ctx.fillText(l, W / 2, y + k * size * 1.12));
+  y += (Math.min(lines.length, 3) - 1) * size * 1.12;
+  // precio
+  if (data.precio) {
+    y += 150 + 30 * (1 - easeOut((time - 0.2) / 0.7));
+    ctx.font = '800 128px Montserrat, system-ui, sans-serif';
+    if (S.priceBlock) {
+      const pw = ctx.measureText(data.precio).width + 80; shadow(ctx, false);
+      ctx.fillStyle = S.priceBlock; ctx.fillRect((W - pw) / 2, y - 82, pw, 164);
+      ctx.fillStyle = S.price; ctx.fillText(data.precio, W / 2, y + 6);
+    } else { ctx.fillStyle = S.price; ctx.fillText(data.precio, W / 2, y + 6); }
+  }
+  ctx.restore();
+  return a;
+}
+
+function drawLowerThird(time, alpha) {
+  const sp = specs(); if (!data.precio && !sp && !data.zona) return;
+  const k = easeOut((time - (INTRO - 0.3)) / 0.6); if (k <= 0) return;
+  const S = st(), ctx = cx, x = 50 - 120 * (1 - k), w = 980, pad = 48;
+  let h = 52; const rows = [];
+  const top = [data.zona && data.zona.toUpperCase(), data.op.toUpperCase()].filter(Boolean).join('  ·  ');
+  rows.push(['top', 34]); if (data.precio) rows.push(['price', 92]); if (sp) rows.push(['specs', 56]); if (data.extras) rows.push(['extras', 48]);
+  h += rows.reduce((s, r) => s + r[1], 0);
+  const y0 = 1500 - h;
+  ctx.save(); ctx.globalAlpha = alpha * clamp(k * 1.4);
+  shadow(ctx, true, 30); rr(ctx, x, y0, w, h, 28); ctx.fillStyle = S.panelBg; ctx.fill(); shadow(ctx, false);
+  if (S.panelLine) { ctx.fillStyle = S.panelLine; rr(ctx, x, y0, 14, h, 7); ctx.fill(); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  let y = y0 + 26;
+  for (const [kind, rh] of rows) {
+    y += rh;
+    if (kind === 'top') { ctx.font = '600 30px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 4); ctx.fillStyle = S.panelAccent; ctx.fillText(top, x + pad, y - 4); setSpacing(ctx, 0); }
+    if (kind === 'price') { ctx.font = '800 80px Montserrat, system-ui, sans-serif'; ctx.fillStyle = S.panelPrice; ctx.fillText(data.precio, x + pad, y - 6); }
+    if (kind === 'specs') { ctx.font = '600 40px Inter, system-ui, sans-serif'; ctx.fillStyle = S.panelText; ctx.fillText(sp, x + pad, y - 8); }
+    if (kind === 'extras') { ctx.font = '400 34px Inter, system-ui, sans-serif'; ctx.globalAlpha *= 0.85; ctx.fillStyle = S.panelText; ctx.fillText(data.extras, x + pad, y - 8); ctx.globalAlpha /= 0.85; }
+  }
+  ctx.restore();
+}
+
+function drawCaption(c, local, alpha) {
+  if (!c.caption) return;
+  const a = alpha * clamp((local - 0.2) / 0.35) * (1 - clamp((local - (c.dur - TD - 0.25)) / 0.3));
+  if (a <= 0) return;
+  const S = st(), ctx = cx, txt = S.capUpper ? c.caption.toUpperCase() : c.caption;
+  const e = easeOut((local - 0.2) / 0.5);
+  ctx.save(); ctx.globalAlpha = a; ctx.font = S.cap; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = wrap(ctx, txt, 820), lh = 72, y0 = 470 + 30 * (1 - e) - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => {
+    const y = y0 + i * lh;
+    if (S.capBg) {
+      const w = ctx.measureText(l).width + 56; shadow(ctx, true, 18);
+      rr(ctx, (W - w) / 2, y - 38, w, 76, 14); ctx.fillStyle = S.capBg; ctx.fill(); shadow(ctx, false);
+      ctx.fillStyle = S.capText; ctx.fillText(l, W / 2, y + 2);
+    } else { shadow(ctx, true, 20); ctx.fillStyle = S.capText; ctx.fillText(l, W / 2, y); }
+  });
+  ctx.restore();
+}
+
+function drawEmpty() {
+  const ctx = cx; ctx.fillStyle = outroBg; ctx.fillRect(0, 0, W, H);
+  if (logoFull.complete && logoFull.naturalWidth) { const lw = 760, lh = lw * logoFull.naturalHeight / logoFull.naturalWidth; ctx.globalAlpha = .9; ctx.drawImage(logoFull, (W - lw) / 2, 520, lw, lh); ctx.globalAlpha = 1; }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '600 50px Montserrat, system-ui, sans-serif';
+  ctx.fillText('Añade fotos o vídeos', W / 2, 1200);
+  ctx.font = '400 36px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText('o pulsa «Cargar ejemplo» arriba', W / 2, 1265);
+}
+
+function render() {
+  const ctx = cx; ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (!clips.length) { drawEmpty(); ctx.restore(); return; }
+  const { i, local } = locate(t), seg = segs[i];
+  drawSeg(seg, local, 1);
+  const next = segs[i + 1];
+  if (next && local > seg.dur - TD) drawSeg(next, 0, easeInOut((local - (seg.dur - TD)) / TD));
+  const outroStart = segs[segs.length - 1].start;
+  const ov = 1 - clamp((t - (outroStart - TD)) / TD);
+  if (ov > 0) {
+    drawShade(ov);
+    const ia = drawIntro(t);
+    if (seg.type !== 'outro') drawCaption(seg.clip, local, ov * (1 - ia));
+    drawLowerThird(t, ov);
+    drawBrandTag(ov);
+  }
+  ctx.restore();
+}
+
+/* ---------- Reproducción ---------- */
+function syncMedia() {
+  const { i } = locate(t);
+  clips.forEach(c => {
+    if (c.type !== 'video') return;
+    const v = c.el, si = segs.findIndex(s => s.clip === c);
+    if (c.gain) c.gain.gain.setTargetAtTime(si === i && c.sound ? 1 : 0, actx.currentTime, 0.03);
+    if (si === i) {
+      const target = c.trim + (t - segs[si].start);
+      if (playing) {
+        if (v.paused) { if (Math.abs(v.currentTime - target) > 0.15) v.currentTime = target; v.play().catch(() => {}); }
+        else if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
+      } else {
+        if (!v.paused) v.pause();
+        if (Math.abs(v.currentTime - target) > 0.04) v.currentTime = target;
+      }
+    } else {
+      if (!v.paused) v.pause();
+      if (si === i + 1 && !v.seeking && Math.abs(v.currentTime - c.trim) > 0.05) v.currentTime = c.trim; // dejar preparado el siguiente
+    }
+  });
+}
+
+function play() {
+  if (!clips.length) return;
+  if (t >= total - 0.05) t = 0;
+  playing = true; startPerf = performance.now(); startT = t;
+  $('btnPlay').textContent = '❚❚';
+  hookVideoAudio();
+  syncMedia(); musicPlay(t); loop();
+}
+function pause() {
+  playing = false; $('btnPlay').textContent = '▶';
+  clips.forEach(c => c.type === 'video' && c.el.pause()); musicPause();
+}
+function loop() {
+  if (!playing) return;
+  t = startT + (performance.now() - startPerf) / 1000;
+  if (t >= total) {
+    t = total; render(); updateUI(); pause();
+    if (onEnded) { const f = onEnded; onEnded = null; f(); }
+    return;
+  }
+  syncMedia(); musicEnvelope(); render(); updateUI();
+  requestAnimationFrame(loop);
+}
+function setTime(x) { t = clamp(x, 0, total); syncMedia(); render(); updateUI(); }
+
+function updateUI() {
+  $('scrub').max = total || 1; $('scrub').value = t;
+  $('time').textContent = `${fmt(t)} / ${fmt(total)}`;
+  const ph = document.querySelector('.playhead'); if (ph) ph.style.left = (t * PPS) + 'px';
+}
+
+/* ---------- Música (Web Audio: suena por los altavoces y a la vez entra en la grabación) ---------- */
+let actx = null, musicEl = null, musicGain = null, musicDest = null, voiceBus = null;
+function ensureAudio() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  musicGain = actx.createGain(); musicDest = actx.createMediaStreamDestination();
+  musicGain.connect(actx.destination); musicGain.connect(musicDest);
+  voiceBus = actx.createGain(); voiceBus.connect(actx.destination); voiceBus.connect(musicDest);
+}
+// El sonido de cada vídeo pasa por su propio "grifo" (gain): solo suena el del clip que está en pantalla.
+function hookVideoAudio() {
+  const vids = clips.filter(c => c.type === 'video' && !c.gain); if (!vids.length) return;
+  ensureAudio(); actx.resume();
+  vids.forEach(c => {
+    try {
+      const src = actx.createMediaElementSource(c.el);
+      c.gain = actx.createGain(); c.gain.gain.value = 0; src.connect(c.gain); c.gain.connect(voiceBus);
+      c.el.muted = false;
+    } catch (e) { console.warn('audio vídeo', e); }
+  });
+}
+function loadMusic(file) {
+  ensureAudio();
+  if (!musicEl) { musicEl = new Audio(); musicEl.loop = true; actx.createMediaElementSource(musicEl).connect(musicGain); }
+  if (musicEl.src) URL.revokeObjectURL(musicEl.src);
+  musicEl.src = URL.createObjectURL(file);
+  $('musicName').textContent = '♪ ' + file.name;
+}
+function musicPlay(at) {
+  if (!musicEl || !musicEl.src) return;
+  actx.resume();
+  const d = musicEl.duration; musicEl.currentTime = isFinite(d) && d > 0 ? at % d : at;
+  musicEnvelope(); musicEl.play().catch(() => {});
+}
+function musicPause() { if (musicEl) musicEl.pause(); }
+function musicEnvelope() {
+  if (!musicGain) return;
+  const g = +$('musicVol').value * clamp((total - t) / 1.5) * clamp(t / 0.3 + 0.2);
+  musicGain.gain.setTargetAtTime(g, actx.currentTime, 0.04);
+}
+
+/* ---------- Añadir material ---------- */
+async function addFiles(files) {
+  let bad = 0;
+  for (const f of files) {
+    try {
+      if (f.type.startsWith('image/')) await addImage(f);
+      else if (f.type.startsWith('video/')) await addVideo(f);
+      else if (f.type.startsWith('audio/')) loadMusic(f);
+      else bad++;
+    } catch (e) { bad++; }
+  }
+  if (bad) toast(`${bad} archivo(s) no se han podido abrir. Si son fotos HEIC del iPhone, pásalas a JPG.`);
+  afterChange();
+  if (!selectedId && clips.length) select(clips[0].id);
+}
+async function addImage(f) {
+  const url = URL.createObjectURL(f), img = new Image(); img.src = url; await img.decode();
+  clips.push({ id: nextId++, type: 'image', el: img, url, thumb: url, w: img.naturalWidth, h: img.naturalHeight, dur: 3, trim: 0, max: 10, caption: '', fit: 'cover' });
+}
+function addVideo(f) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    v.onerror = () => rej(new Error('video'));
+    v.onloadedmetadata = () => {
+      const len = isFinite(v.duration) && v.duration > 0 ? v.duration : 5; // algunos vídeos no traen la duración
+      const c = { id: nextId++, type: 'video', el: v, url, name: f.name, thumb: '', w: v.videoWidth, h: v.videoHeight, dur: Math.max(0.5, Math.min(5, Math.floor(len * 2) / 2)), trim: 0, max: len, caption: '', sound: true,
+        fit: v.videoWidth > v.videoHeight ? 'contain' : 'cover' }; // vídeo horizontal: se ve entero con fondo difuminado
+      clips.push(c);
+      v.addEventListener('seeked', () => { if (!playing) render(); });
+      v.addEventListener('loadeddata', () => { // miniatura para la línea de tiempo
+        const grab = () => { const tc = document.createElement('canvas'); tc.width = 160; tc.height = 160 * v.videoHeight / v.videoWidth; tc.getContext('2d').drawImage(v, 0, 0, tc.width, tc.height); c.thumb = tc.toDataURL('image/jpeg', .7); renderTimeline(); setTime(t); };
+        v.addEventListener('seeked', grab, { once: true }); v.currentTime = Math.min(0.5, len / 3);
+      }, { once: true });
+      res();
+    };
+  });
+}
+
+/* Ejemplo: estancias dibujadas a mano para probar sin tener fotos */
+function demoRoom(name, wall, floor, k) {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d');
+  let gr = g.createLinearGradient(0, 0, 0, 800); gr.addColorStop(0, wall[0]); gr.addColorStop(1, wall[1]); g.fillStyle = gr; g.fillRect(0, 0, 1600, 820);
+  gr = g.createLinearGradient(0, 820, 0, 1200); gr.addColorStop(0, floor[0]); gr.addColorStop(1, floor[1]); g.fillStyle = gr; g.fillRect(0, 820, 1600, 380);
+  g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 3; for (let x = -400; x < 2000; x += 120) { g.beginPath(); g.moveTo(800 + (x - 800) * 0.35, 820); g.lineTo(x, 1200); g.stroke(); }
+  const wx = 220 + k * 140; gr = g.createLinearGradient(0, 180, 0, 640); gr.addColorStop(0, '#9fd3ff'); gr.addColorStop(1, '#e8f6ff');
+  g.fillStyle = '#fff'; g.fillRect(wx - 18, 160, 560, 500); g.fillStyle = gr; g.fillRect(wx, 178, 524, 464);
+  g.fillStyle = '#fff'; g.fillRect(wx + 254, 178, 16, 464); g.fillRect(wx, 400, 524, 14);
+  g.fillStyle = 'rgba(255,255,240,0.25)'; g.beginPath(); g.moveTo(wx, 660); g.lineTo(wx + 524, 660); g.lineTo(wx + 760, 1200); g.lineTo(wx - 260, 1200); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(1150, 1010, 330, 50, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = ['#6b7b8f', '#c9a97a', '#8a6f5a', '#d8d8d8', '#5e7a5a'][k]; rr(g, 880, 760, 540, 220, 40); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.15)'; rr(g, 900, 720, 500, 90, 36); g.fill();
+  g.fillStyle = 'rgba(30,40,60,0.35)'; g.font = '700 64px Montserrat, sans-serif'; g.fillText('EJEMPLO · ' + name.toUpperCase(), 60, 110);
+  return c;
+}
+function loadDemo() {
+  const rooms = [
+    ['Salón', ['#f3ece2', '#e2d6c6'], ['#b48a62', '#8e6a49'], 'Salón muy luminoso'],
+    ['Cocina', ['#eef1f4', '#d9dee5'], ['#c9c3bb', '#a9a29a'], 'Cocina reformada'],
+    ['Dormitorio', ['#ece7f1', '#d8d0e2'], ['#a8835e', '#86663f'], 'Dormitorio principal'],
+    ['Baño', ['#e8f3f2', '#cfe3e1'], ['#d9d9d9', '#bdbdbd'], 'Baño completo'],
+    ['Terraza', ['#bfe0ff', '#eaf5ff'], ['#c4b49a', '#a69576'], 'Terraza de 12 m²']
+  ];
+  rooms.forEach(([n, w, f, cap], k) => {
+    const el = demoRoom(n, w, f, k);
+    clips.push({ id: nextId++, type: 'image', el, url: '', thumb: el.toDataURL('image/jpeg', .6), w: el.width, h: el.height, dur: 3, trim: 0, max: 10, caption: cap, fit: 'cover' });
+  });
+  Object.assign(data, { op: 'En venta', tipo: 'Piso', zona: 'Centro', precio: '185.000 €', m2: '95', hab: '3', ban: '2', extras: 'Terraza · Ascensor · Garaje' });
+  fillForm(); saveData(); afterChange(); select(clips[clips.length - rooms.length].id);
+  toast('Ejemplo cargado. Dale al ▶ para verlo.');
+}
+
+/* ---------- Línea de tiempo (vista) ---------- */
+let dragId = null;
+function renderTimeline() {
+  const tl = $('timeline'); tl.innerHTML = '';
+  $('tlInfo').textContent = clips.length ? `${clips.length} clips · duración total ${fmt(total)} · lo ideal en Reels: 15–30 s` : '';
+  if (!clips.length) { tl.innerHTML = '<div class="tlEmpty">Aquí aparecerán tus clips. Arrástralos para cambiar el orden.</div>'; return; }
+  const track = document.createElement('div'); track.className = 'track'; track.style.width = (total * PPS) + 'px';
+  segs.forEach((s, k) => {
+    const b = document.createElement('div'); b.className = 'blk'; b.style.width = (s.dur * PPS) + 'px';
+    if (s.type === 'outro') {
+      b.classList.add('outro'); b.innerHTML = '<div class="meta"><b>Cierre</b>Logo y teléfono</div>';
+      b.onclick = () => setTime(s.start + 0.6);
+    } else {
+      const c = s.clip; b.dataset.id = c.id; if (c.thumb) b.style.backgroundImage = `url("${c.thumb}")`;
+      if (c.id === selectedId) b.classList.add('sel');
+      b.innerHTML = `${k === 0 ? '<span class="tag">Portada</span>' : (c.type === 'video' ? '<span class="tag">Vídeo</span>' : '')}<div class="meta"><b>${k + 1} · ${c.dur.toFixed(1).replace('.0', '')} s</b>${escapeHtml(c.caption || ' ')}</div>`;
+      b.draggable = true;
+      b.onclick = () => { select(c.id); setTime(s.start + Math.min(0.6, c.dur / 2)); };
+      b.ondragstart = e => { dragId = c.id; b.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(c.id)); };
+      b.ondragend = () => { dragId = null; renderTimeline(); };
+      b.ondragover = e => { if (dragId == null) return; e.preventDefault(); const r = b.getBoundingClientRect(), right = e.clientX > r.left + r.width / 2; b.classList.toggle('dropR', right); b.classList.toggle('dropL', !right); };
+      b.ondragleave = () => b.classList.remove('dropL', 'dropR');
+      b.ondrop = e => {
+        if (dragId == null) return; e.preventDefault(); e.stopPropagation();
+        const r = b.getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
+        const from = clips.findIndex(x => x.id === dragId), moved = clips.splice(from, 1)[0];
+        let to = clips.findIndex(x => x.id === c.id) + (right ? 1 : 0); clips.splice(to, 0, moved);
+        dragId = null; afterChange();
+      };
+    }
+    track.appendChild(b);
+  });
+  const ph = document.createElement('div'); ph.className = 'playhead'; track.appendChild(ph);
+  tl.appendChild(track); updateUI();
+}
+const escapeHtml = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+function afterChange() {
+  clips.forEach((c, k) => c.idx = k);
+  buildSegs(); renderTimeline(); setTime(t); fillClipForm();
+}
+
+/* ---------- Clip seleccionado ---------- */
+function select(id) { selectedId = id; fillClipForm(); document.querySelectorAll('.blk').forEach(b => b.classList.toggle('sel', +b.dataset.id === id)); }
+const selClip = () => clips.find(c => c.id === selectedId);
+function fillClipForm() {
+  const c = selClip(); $('clipForm').hidden = !c; $('clipEmpty').hidden = !!c; if (!c) return;
+  $('clipCaption').value = c.caption;
+  const maxDur = c.type === 'video' ? Math.max(0.5, Math.min(15, c.max - c.trim)) : 10;
+  $('clipDur').max = maxDur; $('clipDur').value = c.dur; $('clipDurVal').textContent = c.dur.toFixed(1).replace('.0', '') + ' s';
+  $('trimRow').hidden = $('soundRow').hidden = c.type !== 'video';
+  $('clipSound').checked = !!c.sound;
+  if (c.type === 'video') { $('clipTrim').max = Math.max(0, c.max - 1); $('clipTrim').value = c.trim; $('clipTrimVal').textContent = c.trim.toFixed(1) + ' s'; }
+  $('clipFit').value = c.fit;
+}
+$('clipCaption').oninput = e => { const c = selClip(); if (!c) return; c.caption = e.target.value; const m = document.querySelector(`.blk[data-id="${c.id}"] .meta`); if (m) m.lastChild.textContent = c.caption || ' '; if (!playing) render(); };
+$('clipDur').oninput = e => { const c = selClip(); if (!c) return; c.dur = +e.target.value; afterChange(); };
+$('clipTrim').oninput = e => { const c = selClip(); if (!c) return; c.trim = +e.target.value; c.dur = Math.min(c.dur, Math.max(0.5, c.max - c.trim)); afterChange(); const s = segs.find(s => s.clip === c); setTime(s.start + 0.01); };
+$('clipSound').onchange = e => { const c = selClip(); if (c) { c.sound = e.target.checked; syncMedia(); } };
+$('clipFit').onchange = e => { const c = selClip(); if (!c) return; c.fit = e.target.value; render(); };
+$('clipLeft').onclick = () => moveSel(-1);
+$('clipRight').onclick = () => moveSel(1);
+function moveSel(d) { const i = clips.findIndex(c => c.id === selectedId), j = i + d; if (i < 0 || j < 0 || j >= clips.length) return; [clips[i], clips[j]] = [clips[j], clips[i]]; afterChange(); }
+$('clipDel').onclick = () => {
+  const i = clips.findIndex(c => c.id === selectedId); if (i < 0) return;
+  const [c] = clips.splice(i, 1); if (c.type === 'video') c.el.pause(); if (c.url) URL.revokeObjectURL(c.url);
+  selectedId = clips[Math.min(i, clips.length - 1)]?.id ?? null; afterChange(); select(selectedId);
+};
+
+/* ---------- Datos del inmueble ---------- */
+const FIELDS = ['op', 'tipo', 'zona', 'precio', 'm2', 'hab', 'ban', 'extras', 'tel', 'web'];
+function fillForm() { FIELDS.forEach(k => $('f_' + k).value = data[k]); }
+function saveData() { try { localStorage.setItem('reels-gsm-datos', JSON.stringify({ data, styleKey })); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('reels-gsm-datos') || 'null'); if (s) { Object.assign(data, s.data); if (STYLES[s.styleKey]) styleKey = s.styleKey; } } catch (e) {}
+fillForm();
+FIELDS.forEach(k => $('f_' + k).addEventListener('input', e => { data[k] = e.target.value.trim(); saveData(); if (!playing) render(); }));
+
+/* ---------- Estilos ---------- */
+function renderStyles() {
+  $('styles').innerHTML = '';
+  Object.entries(STYLES).forEach(([k, s]) => {
+    const b = document.createElement('button'); b.className = k === styleKey ? 'on' : '';
+    b.innerHTML = `<span class="sw"><i style="background:${s.swatch[0]}"></i><i style="background:${s.swatch[1]}"></i></span>${s.label}`;
+    b.onclick = () => { styleKey = k; saveData(); renderStyles(); if (!playing) render(); };
+    $('styles').appendChild(b);
+  });
+}
+renderStyles();
+
+/* ---------- Exportar ---------- */
+let rec = null, recCancelled = false;
+function pickMime() {
+  const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+}
+async function exportVideo() {
+  if (!clips.length) return toast('Primero añade fotos o vídeos (o carga el ejemplo).');
+  const mime = pickMime(); if (!mime) return toast('Este navegador no permite grabar vídeo. Usa Chrome o Safari actualizados.');
+  pause(); setTime(0);
+  await document.fonts.ready; await new Promise(r => setTimeout(r, 350));
+  const stream = cv.captureStream(FPS);
+  hookVideoAudio();
+  const withAudio = (musicEl && musicEl.src) || clips.some(c => c.type === 'video' && c.sound);
+  if (withAudio) { ensureAudio(); await actx.resume(); stream.addTrack(musicDest.stream.getAudioTracks()[0]); }
+  const chunks = []; recCancelled = false;
+  rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 });
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    document.body.classList.remove('busy'); $('recBar').hidden = true; clearInterval(rec._iv);
+    stream.getTracks().forEach(tr => { if (tr.kind === 'video') tr.stop(); });
+    if (recCancelled) return toast('Exportación cancelada.');
+    const type = mime.split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+    const name = ('reel-' + [data.tipo, data.zona].filter(Boolean).join('-')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '.' + ext;
+    $('resultVideo').src = url; $('resultDl').href = url; $('resultDl').download = name;
+    $('resultNote').textContent = `${name} · ${(blob.size / 1048576).toFixed(1)} MB · 1080×1920` + (ext === 'webm' ? ' · Formato WebM: para subirlo a Instagram desde el móvil puede hacer falta pasarlo a MP4.' : '');
+    $('resultDlg').showModal();
+    window.lastExport = { name, bytes: blob.size, saved: null };
+    if (SERVER) saveToServer(blob, name).then(r => { window.lastExport.saved = r; $('resultNote').textContent += ' · Guardado también en la carpeta «salida».'; }).catch(e => { window.lastExport.saved = { ok: false, error: String(e) }; });
+  };
+  document.body.classList.add('busy'); $('recBar').hidden = false; $('recProg').value = 0;
+  rec._iv = setInterval(() => { $('recProg').value = total ? t / total : 0; $('recText').textContent = `Grabando el vídeo… ${Math.round(100 * t / total)}% · no cambies de pestaña`; }, 200);
+  rec.start(250);
+  onEnded = () => setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 150);
+  play();
+}
+$('recCancel').onclick = () => { recCancelled = true; onEnded = null; pause(); if (rec && rec.state !== 'inactive') rec.stop(); };
+$('resultClose').onclick = () => $('resultDlg').close();
+
+/* ---------- Controles ---------- */
+$('btnPlay').onclick = () => playing ? pause() : play();
+$('scrub').oninput = e => { if (playing) pause(); setTime(+e.target.value); };
+$('btnExport').onclick = exportVideo;
+$('btnDemo').onclick = loadDemo;
+$('fileInput').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('musicInput').onchange = e => { const f = e.target.files[0]; if (f) loadMusic(f); e.target.value = ''; };
+$('musicVol').oninput = () => musicEnvelope();
+$('timeline').addEventListener('click', e => {
+  if (e.target.closest('.blk')) return;
+  const track = document.querySelector('.track'); if (!track) return;
+  const r = track.getBoundingClientRect(); if (playing) pause(); setTime((e.clientX - r.left) / PPS);
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); playing ? pause() : play(); }
+});
+// soltar archivos en cualquier parte de la ventana
+const drop = $('drop');
+window.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('over'); });
+window.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+
+/* ---------- Carpeta «entrada» (solo cuando se abre con servidor.rb) ---------- */
+let SERVER = false;
+const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+async function saveToServer(blob, name, tmp) {
+  const r = await fetch('/api/guardar?nombre=' + encodeURIComponent(name) + (tmp ? '&tmp=1' : ''), { method: 'POST', body: blob });
+  return r.json();
+}
+async function loadEntrada() {
+  const names = await (await fetch('/api/entrada', { cache: 'no-store' })).json();
+  if (!names.length) { toast('La carpeta «entrada» está vacía.'); return []; }
+  toast(`Cargando ${names.length} archivo(s) de la carpeta «entrada»…`);
+  const files = [];
+  for (const n of names) {
+    const b = await (await fetch('entrada/' + encodeURIComponent(n), { cache: 'no-store' })).blob();
+    files.push(new File([b], n, { type: MIME[n.split('.').pop().toLowerCase()] || b.type }));
+  }
+  await addFiles(files);
+  return names;
+}
+// Hoja de contactos: N fotogramas de un vídeo en una imagen, para decidir qué trozo usar.
+async function contactSheet(idx, n = 12) {
+  const c = clips[idx]; if (!c || c.type !== 'video') return null;
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = c.url;
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+  const portrait = c.h > c.w, cols = portrait ? 6 : 4, tw = portrait ? 240 : 360, th = Math.round(tw * c.h / c.w), rows = Math.ceil(n / cols);
+  const sh = document.createElement('canvas'); sh.width = cols * tw; sh.height = rows * (th + 34); const g = sh.getContext('2d');
+  g.fillStyle = '#111'; g.fillRect(0, 0, sh.width, sh.height); g.font = '600 22px Inter, sans-serif'; g.fillStyle = '#fff';
+  for (let k = 0; k < n; k++) {
+    const time = (k + 0.5) * c.max / n; v.currentTime = time;
+    await Promise.race([new Promise(r => v.addEventListener('seeked', r, { once: true })), new Promise(r => setTimeout(r, 4000))]);
+    const x = (k % cols) * tw, y = Math.floor(k / cols) * (th + 34);
+    g.drawImage(v, x + 2, y + 2, tw - 4, th - 4); g.fillText(time.toFixed(1) + ' s', x + 10, y + th + 25);
+  }
+  const blob = await new Promise(r => sh.toBlob(r, 'image/jpeg', 0.82));
+  return saveToServer(blob, `hoja-${idx + 1}.jpg`, true);
+}
+$('btnEntrada').onclick = () => loadEntrada().catch(e => toast('No se ha podido leer la carpeta: ' + e));
+fetch('/api/entrada', { cache: 'no-store' }).then(r => r.ok && r.json()).then(list => {
+  if (!Array.isArray(list)) return; SERVER = true; $('btnEntrada').hidden = false;
+  $('btnEntrada').textContent = `Cargar «entrada» (${list.length})`;
+}).catch(() => {});
+
+/* ---------- Arranque ---------- */
+buildSegs(); renderTimeline(); render();
+document.fonts.ready.then(render);
+['800 80px Montserrat', '600 40px Montserrat', '600 40px Inter', '700 80px "Playfair Display"', 'italic 500 60px "Playfair Display"'].forEach(f => document.fonts.load(f).then(() => { if (!playing) render(); }).catch(() => {}));
+</script>
+</body>
+</html>
