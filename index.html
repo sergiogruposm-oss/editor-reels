@@ -7,7 +7,7 @@
 <title>Editor de Reels · Grupo SM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,700&display=swap" rel="stylesheet">
 <style>
   :root{
     --navy:#22356D; --navy-deep:#101B3A; --navy-soft:#EDF1F8; --ink:#1C2333; --text:#4A5265;
@@ -150,7 +150,11 @@
       <div id="clipEmpty" class="muted">Haz clic en un clip de la línea de tiempo para editarlo.</div>
       <div id="clipForm" hidden>
         <label>Texto en pantalla
-          <input id="clipCaption" placeholder="Ej.: Cocina reformada" maxlength="60">
+          <input id="clipCaption" placeholder="Ej.: Cocina *reformada*" maxlength="80">
+          <span class="muted">Entre *asteriscos* sale destacado.</span>
+        </label>
+        <label class="voiceOnly" hidden>Lo que dice la voz
+          <input id="clipVoz" placeholder="Vacío = lee el texto en pantalla" maxlength="200">
         </label>
         <label>Duración: <b id="clipDurVal"></b>
           <input type="range" id="clipDur" min="1" max="10" step="0.5">
@@ -165,6 +169,21 @@
             <option value="contain">Foto entera (fondo difuminado)</option>
           </select>
         </label>
+        <div id="coverOpts">
+          <label>Movimiento
+            <select id="clipMotion">
+              <option value="auto">Barrido o zoom automático</option>
+              <option value="zoom">Acercamiento suave</option>
+              <option value="fijo">Sin movimiento</option>
+            </select>
+          </label>
+          <label>Centrar en (izquierda ↔ derecha)
+            <input type="range" id="clipFx" min="0" max="1" step="0.01">
+          </label>
+          <label>Acercar: <b id="clipZoomVal"></b>
+            <input type="range" id="clipZoom" min="1" max="2.5" step="0.05">
+          </label>
+        </div>
         <div class="row">
           <button id="clipLeft" title="Mover antes">◀</button>
           <button id="clipRight" title="Mover después">▶</button>
@@ -179,6 +198,25 @@
       <label style="margin-top:10px">Volumen
         <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.8">
       </label>
+    </section>
+    <section class="voiceOnly" hidden>
+      <h2>Voz en off</h2>
+      <div class="muted">Una voz lee el texto de cada clip y la música baja mientras habla. Solo funciona en este Mac.</div>
+      <label style="margin-top:10px">Voz
+        <select id="voiceSel">
+          <option value="Mónica">Mónica (mujer, España)</option>
+          <option value="Paulina">Paulina (mujer, México)</option>
+          <option value="Reed (Español (España))">Reed (hombre, España)</option>
+          <option value="Eddy (Español (España))">Eddy (hombre, España)</option>
+        </select>
+      </label>
+      <label>Velocidad
+        <input type="range" id="voiceRate" min="140" max="210" step="5" value="172">
+      </label>
+      <label>Volumen de la voz
+        <input type="range" id="voiceVol" min="0" max="1.5" step="0.05" value="1">
+      </label>
+      <button id="btnVoice" class="primary" style="margin-top:6px">Poner voz a los textos</button>
     </section>
   </aside>
 
@@ -198,7 +236,19 @@
 
   <aside class="right">
     <section>
-      <h2>2 · Datos del inmueble</h2>
+      <h2>2 · Tipo de vídeo</h2>
+      <label>
+        <select id="f_modo"><option value="inmueble">Inmueble (con precio y ficha)</option><option value="historia">Historia o marca personal</option></select>
+      </label>
+    </section>
+    <section id="secHistoria">
+      <h2>Textos de la historia</h2>
+      <label>Etiqueta de la portada <input id="f_hEtiqueta" placeholder="Ej.: MI HISTORIA" maxlength="30"></label>
+      <label>Título de la portada <input id="f_hTitulo" placeholder="Ej.: Del barro a nuestra agencia" maxlength="60"></label>
+      <label>Frase del cierre <input id="f_hCierre" placeholder="Ej.: Gracias por confiar en nosotros" maxlength="50"></label>
+    </section>
+    <section id="secInmueble">
+      <h2>Datos del inmueble</h2>
       <div class="grid2">
         <label>Operación
           <select id="f_op"><option>En venta</option><option>En alquiler</option><option>Novedad</option><option>Rebajado</option><option>Vendido</option><option>Alquilado</option></select>
@@ -215,6 +265,9 @@
         <label>Baños <input id="f_ban" inputmode="numeric" placeholder="2"></label>
       </div>
       <label>Extras <input id="f_extras" placeholder="Terraza · Garaje · Ascensor"></label>
+    </section>
+    <section>
+      <h2>Cierre del vídeo</h2>
       <label>Teléfono <input id="f_tel"></label>
       <label>Web <input id="f_web"></label>
     </section>
@@ -259,7 +312,8 @@
      y se graba con MediaRecorder al exportar.
    ============================================================ */
 const W = 1080, H = 1920, FPS = 30;
-const TD = 0.5;      // duración del fundido entre clips (s)
+const TD = 0.35;     // duración del fundido entre clips (s)
+const PUNCH = 0.09;  // zoom de entrada de cada clip (transición «movida»)
 const INTRO = 3.2;   // portada con tipo, zona y precio (s)
 const OUTRO = 3.5;   // cierre con logo y teléfono (s)
 const PPS = 64;      // píxeles por segundo en la línea de tiempo
@@ -273,21 +327,21 @@ const STYLES = {
     title: '800 {s}px Montserrat, system-ui, sans-serif', titleUpper: false,
     badgeBg: '#FFFFFF', badgeText: '#22356D', price: '#FFFFFF', priceBlock: null,
     panelBg: 'rgba(34,53,109,0.94)', panelText: '#FFFFFF', panelAccent: '#C9CCD3', panelPrice: '#FFFFFF', panelLine: null,
-    cap: '600 52px Montserrat, system-ui, sans-serif', capBg: 'rgba(255,255,255,0.95)', capText: '#22356D', capUpper: false
+    capFont: '800 {s}px Montserrat, system-ui, sans-serif', capColor: '#FFFFFF', capUpper: false, hiFont: 'italic 700 {s}px "Playfair Display", Georgia, serif', hiColor: '#FFFFFF', hiBox: 'rgba(34,53,109,0.94)'
   },
   elegante: {
     label: 'Elegante', swatch: ['#101B3A', '#C9A45C'],
     title: '700 {s}px "Playfair Display", Georgia, serif', titleUpper: false,
     badgeBg: '#C9A45C', badgeText: '#101B3A', price: '#E8CD8E', priceBlock: null,
     panelBg: 'rgba(16,27,58,0.88)', panelText: '#FFFFFF', panelAccent: '#C9A45C', panelPrice: '#E8CD8E', panelLine: '#C9A45C',
-    cap: 'italic 500 60px "Playfair Display", Georgia, serif', capBg: null, capText: '#FFFFFF', capUpper: false
+    capFont: '600 {s}px Montserrat, system-ui, sans-serif', capColor: '#FFFFFF', capUpper: false, hiFont: 'italic 700 {s}px "Playfair Display", Georgia, serif', hiColor: '#E8CD8E', hiBox: null
   },
   impacto: {
     label: 'Impacto', swatch: ['#FFD400', '#111111'],
     title: '800 {s}px Montserrat, system-ui, sans-serif', titleUpper: true,
     badgeBg: '#FFD400', badgeText: '#111111', price: '#111111', priceBlock: '#FFD400',
     panelBg: 'rgba(255,255,255,0.97)', panelText: '#111111', panelAccent: '#22356D', panelPrice: '#111111', panelLine: '#FFD400',
-    cap: '800 54px Montserrat, system-ui, sans-serif', capBg: '#FFD400', capText: '#111111', capUpper: true
+    capFont: '900 {s}px Montserrat, system-ui, sans-serif', capColor: '#FFFFFF', capUpper: true, hiFont: '900 {s}px Montserrat, system-ui, sans-serif', hiColor: '#111111', hiBox: '#FFD400'
   }
 };
 
@@ -296,7 +350,9 @@ let clips = [];          // {id,type,el,url,thumb,w,h,dur,trim,max,caption,fit}
 let segs = [], total = 0;
 let t = 0, playing = false, startPerf = 0, startT = 0, onEnded = null;
 let selectedId = null, styleKey = 'marca', nextId = 1;
-const data = { op: 'En venta', tipo: 'Piso', zona: '', precio: '', m2: '', hab: '', ban: '', extras: '', tel: '697 653 172', web: 'inmobiliariagruposm.com' };
+const data = { modo: 'inmueble', hEtiqueta: 'MI HISTORIA', hTitulo: '', hCierre: 'Gracias por confiar en nosotros',
+  op: 'En venta', tipo: 'Piso', zona: '', precio: '', m2: '', hab: '', ban: '', extras: '', tel: '697 653 172', web: 'inmobiliariagruposm.com' };
+const isStory = () => data.modo === 'historia';
 
 /* ---------- Logos ---------- */
 const logoSm = new Image(), logoFull = new Image();
@@ -339,7 +395,7 @@ const titleText = () => data.zona ? `${data.tipo} en ${data.zona}` : data.tipo;
 function buildSegs() {
   segs = []; let s = 0;
   clips.forEach((c, k) => { segs.push({ type: c.type, clip: c, start: s, dur: c.dur, idx: k }); s += c.dur; });
-  if (clips.length) { segs.push({ type: 'outro', start: s, dur: OUTRO }); s += OUTRO; }
+  if (clips.length) { const od = Math.max(OUTRO, outroVoice ? 0.45 + outroVoice.buf.duration + 1.3 : 0); segs.push({ type: 'outro', start: s, dur: od }); s += od; }
   total = s; if (t > total) t = total;
 }
 function locate(time) {
@@ -351,36 +407,56 @@ function locate(time) {
 const blurC = document.createElement('canvas'); blurC.width = 27; blurC.height = 48;
 const blurX = blurC.getContext('2d');
 
+const CAN_FILTER = (() => { try { const g = document.createElement('canvas').getContext('2d'); g.filter = 'blur(2px)'; return g.filter === 'blur(2px)'; } catch (e) { return false; } })();
 function srcReady(c) { return c.type !== 'video' || c.el.readyState >= 2; }
 
-function drawClip(c, local, alpha) {
+function drawClip(c, local, alpha, sc = 1) {
   if (!srcReady(c)) return;
   const ctx = cx, el = c.el, sw = c.w, sh = c.h;
   const p = easeInOut(local / c.dur);
   ctx.save(); ctx.globalAlpha = alpha;
+  if (sc !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2); }
   if (c.fit === 'contain') {
     // fondo: la misma imagen muy reducida y ampliada = difuminado barato que funciona en todos los navegadores
-    blurX.drawImage(el, 0, 0, blurC.width, blurC.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(blurC, -40, -40, W + 80, H + 80);
+    if (CAN_FILTER) { // difuminado real: la misma imagen a pantalla completa y desenfocada
+      const rb = Math.max(W / sw, H / sh) * 1.15, bw = sw * rb, bh = sh * rb;
+      ctx.filter = 'blur(48px) saturate(1.15)'; ctx.drawImage(el, (W - bw) / 2, (H - bh) / 2, bw, bh); ctx.filter = 'none';
+    } else { blurX.drawImage(el, 0, 0, blurC.width, blurC.height); ctx.drawImage(blurC, -40, -40, W + 80, H + 80); }
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, 0, W, H);
     const z = 1 + 0.04 * p, r = Math.min(W / sw, H / sh) * z, dw = sw * r, dh = sh * r;
     ctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    c._rect = [(W - dw) / 2, (H - dh) / 2, dw, dh];
   } else {
     const landscape = sw / sh > W / H;
-    const dir = c.idx % 2 ? -1 : 1;
-    let z = 1, ox = 0, oy = 0;
-    if (c.type === 'image') {
-      if (landscape) { z = 1.04 + 0.03 * p; ox = dir * (p * 2 - 1); }        // barrido lateral por la estancia
-      else { z = dir > 0 ? 1 + 0.12 * p : 1.12 - 0.12 * p; oy = (p - .5) * .3; } // acercar / alejar
-    }
+    const dir = c.idx % 2 ? -1 : 1, motion = c.motion || 'auto';
+    let z = c.zoom || 1, ox = 0, oy = 0;
+    if (motion === 'auto' && c.type === 'image') {
+      if (landscape) { z *= 1.04 + 0.03 * p; ox = dir * (p * 2 - 1); }        // barrido lateral por la estancia
+      else { z *= dir > 0 ? 1 + 0.12 * p : 1.12 - 0.12 * p; oy = (p - .5) * .3; } // acercar / alejar
+    } else if (motion === 'zoom') z *= 1 + 0.08 * p;                           // acercamiento suave al punto elegido
     const r = Math.max(W / sw, H / sh) * z, dw = sw * r, dh = sh * r;
     const ex = dw - W, ey = dh - H;
-    const x = -ex / 2 + ox * ex / 2 * 0.85, y = -ey / 2 + oy * ey / 2;
+    // centrado en el punto elegido (fx, fy) y sin dejar nunca bordes vacíos
+    let x = W / 2 - (c.fx ?? 0.5) * dw + ox * ex / 2 * 0.85, y = H / 2 - (c.fy ?? 0.5) * dh + oy * ey / 2;
+    x = Math.min(0, Math.max(W - dw, x)); y = Math.min(0, Math.max(H - dh, y));
     ctx.drawImage(el, x, y, dw, dh);
+    c._rect = [x, y, dw, dh];
+  }
+  // zonas difuminadas (carteles, matrículas…): coordenadas de 0 a 1 sobre la foto o el vídeo original
+  if (c.blur && c.blur.length) {
+    const [rx, ry, rw, rh] = c._rect;
+    for (const [bx, by, bw, bh] of c.blur) {
+      const tw = Math.max(2, Math.round(bw * sw / 40)), th = Math.max(2, Math.round(bh * sh / 40));
+      if (pixC.width !== tw || pixC.height !== th) { pixC.width = tw; pixC.height = th; }
+      pixX.drawImage(el, bx * sw, by * sh, bw * sw, bh * sh, 0, 0, tw, th);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(pixC, rx + bx * rw, ry + by * rh, bw * rw, bh * rh);
+    }
   }
   ctx.restore();
 }
+const pixC = document.createElement('canvas'), pixX = pixC.getContext('2d');
 
 function drawOutro(local, alpha) {
   const ctx = cx; ctx.save(); ctx.globalAlpha = alpha;
@@ -395,7 +471,9 @@ function drawOutro(local, alpha) {
   const dy = 40 * (1 - e2);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFFFFF';
   ctx.font = '600 56px Montserrat, system-ui, sans-serif';
-  ctx.fillText('¿Te interesa?', W / 2, 1060 + dy);
+  const head = isStory() ? (data.hCierre || 'Gracias por confiar en nosotros') : '¿Te interesa?';
+  const hl = wrap(ctx, head, 920).slice(0, 2), extra = (hl.length - 1) * 66;
+  hl.forEach((l, k) => ctx.fillText(l, W / 2, 1060 - extra + k * 66 + dy));
   ctx.font = '500 34px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 6);
   ctx.globalAlpha = alpha * e2 * 0.8; ctx.fillText('LLÁMANOS O ESCRÍBENOS', W / 2, 1130 + dy); setSpacing(ctx, 0);
   ctx.globalAlpha = alpha * e2;
@@ -409,14 +487,93 @@ function drawOutro(local, alpha) {
   ctx.restore();
 }
 
-function drawSeg(seg, local, alpha) { if (seg.type === 'outro') drawOutro(local, alpha); else drawClip(seg.clip, local, alpha); }
+// Transición: el clip que entra llega con un pequeño zoom y se asienta; el que sale se acerca un poco.
+const punchIn = since => 1 + PUNCH * (1 - easeOut((since + TD) / (TD + 0.45)));
+function drawSeg(seg, local, alpha, sc = 1) { if (seg.type === 'outro') drawOutro(local, alpha); else drawClip(seg.clip, local, alpha, sc); }
 
 function drawShade(alpha) { // degradados para que el texto se lea sobre cualquier foto
   const ctx = cx; ctx.save(); ctx.globalAlpha = alpha;
   let g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420);
-  g = ctx.createLinearGradient(0, 950, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
-  ctx.fillStyle = g; ctx.fillRect(0, 950, W, H - 950);
+  g = ctx.createLinearGradient(0, 880, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.25, 'rgba(0,0,0,0.22)'); g.addColorStop(0.6, 'rgba(0,0,0,0.58)'); g.addColorStop(1, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = g; ctx.fillRect(0, 880, W, H - 880);
+  ctx.restore();
+}
+
+/* Texto con palabras destacadas: lo que va entre *asteriscos* sale en otra letra (y con fondo, según el estilo). */
+function parseRich(s) {
+  const out = []; let hi = false;
+  String(s || '').split(/(\*)/).forEach(part => {
+    if (part === '*') { hi = !hi; return; }
+    part.split(/\s+/).filter(Boolean).forEach(w => out.push({ w, hi }));
+  });
+  return out;
+}
+// Momento (en s, desde que empieza a hablar) en que aparece cada palabra: repartido según lo larga que es.
+function wordTimes(tokens, dur) {
+  const wt = tokens.map(k => k.w.length + 2 + (/[.,;:…!?]$/.test(k.w) ? 4 : 0));
+  const sum = wt.reduce((a, b) => a + b, 0) || 1; let acc = 0;
+  return wt.map(x => { const at = dur * acc / sum; acc += x; return at; });
+}
+function layoutRich(ctx, tokens, size, maxW, S) {
+  const fN = S.capFont.replace('{s}', size), fH = S.hiFont.replace('{s}', Math.round(size * (/italic/.test(S.hiFont) ? 1.12 : 1)));
+  const pad = S.hiBox ? Math.round(size * 0.2) : 0;
+  ctx.font = fN; const space = ctx.measureText(' ').width;
+  const words = tokens.map(k => { const w = S.capUpper ? k.w.toUpperCase() : k.w; ctx.font = k.hi ? fH : fN; return { ...k, w, width: ctx.measureText(w).width, font: k.hi ? fH : fN, box: k.hi && !!S.hiBox }; });
+  const lines = []; let line = [], lw = 0;
+  for (const w of words) {
+    const last = line[line.length - 1];
+    const add = (line.length ? space : 0) + w.width + (w.box && !(last && last.box) ? pad * 2 : 0); // el relleno va solo en los extremos del recuadro
+    if (line.length && lw + add > maxW) { lines.push({ words: line, width: lw }); line = []; lw = 0; }
+    lw += (line.length ? space : 0) + w.width + (w.box && !(line.length && line[line.length - 1].box) ? pad * 2 : 0);
+    line.push(w);
+  }
+  if (line.length) lines.push({ words: line, width: lw });
+  return { lines, space, pad };
+}
+// Dibuja el texto centrado en (cxp, cyp); reveal(i) da de 0 a 1 lo visible que está la palabra i.
+// Las palabras destacadas seguidas comparten un solo recuadro, que se «pinta» como un rotulador según aparecen.
+function drawRich(ctx, tokens, { cxp, cyp, size, maxW, S, reveal, alpha }) {
+  let L = layoutRich(ctx, tokens, size, maxW, S);
+  while (L.lines.length > 3 && size > 48) { size -= 6; L = layoutRich(ctx, tokens, size, maxW, S); }
+  const lh = size * 1.34, y0 = cyp - (L.lines.length - 1) * lh / 2, pad = L.pad;
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  let i = 0;
+  L.lines.forEach((ln, li) => {
+    const y = y0 + li * lh; let x = cxp - ln.width / 2;
+    const placed = ln.words.map((w, wi) => {
+      const prev = ln.words[wi - 1], next = ln.words[wi + 1];
+      if (w.box && !(prev && prev.box)) x += pad;
+      const p = { w, x, e: clamp(reveal(i++)) };
+      x += w.width; if (w.box && !(next && next.box)) x += pad; x += L.space;
+      return p;
+    });
+    // recuadros de las palabras destacadas
+    for (let a = 0; a < placed.length; a++) {
+      if (!placed[a].w.box) continue;
+      let b = a; while (b + 1 < placed.length && placed[b + 1].w.box) b++;
+      const run = placed.slice(a, b + 1), x0 = run[0].x - pad, x1 = run[run.length - 1].x + run[run.length - 1].w.width + pad;
+      const tot = run.reduce((s, p) => s + p.w.width, 0), grow = run.reduce((s, p) => s + p.w.width * easeOut(clamp(p.e * 1.4)), 0) / tot;
+      if (run[0].e > 0) {
+        const dy = 26 * (1 - easeOut(run[0].e));
+        ctx.globalAlpha = alpha * clamp(run[0].e * 1.6); shadow(ctx, true, 16);
+        rr(ctx, x0, y - size * 0.64 + dy, Math.max(pad * 2, (x1 - x0) * grow), size * 1.28, size * 0.18);
+        ctx.fillStyle = S.hiBox; ctx.fill(); shadow(ctx, false);
+      }
+      a = b;
+    }
+    // palabras
+    for (const p of placed) {
+      if (p.e <= 0) continue;
+      const dy = 26 * (1 - easeOut(p.e));
+      ctx.globalAlpha = alpha * clamp(p.e * 1.6);
+      if (!p.w.box) { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; }
+      ctx.font = p.w.font; ctx.fillStyle = p.w.hi ? S.hiColor : S.capColor;
+      ctx.fillText(p.w.w, p.x, y + dy + (/italic/.test(p.w.font) ? -2 : 2));
+      shadow(ctx, false);
+    }
+  });
   ctx.restore();
 }
 
@@ -429,24 +586,38 @@ function drawBrandTag(alpha) {
   ctx.restore();
 }
 
+const introDur = () => clips.length ? Math.max(2.4, Math.min(INTRO + 1, clips[0].dur - 0.15)) : INTRO;
 function drawIntro(time) {
-  if (time > INTRO) return 0;
-  const a = clamp(time / 0.5) * (1 - clamp((time - (INTRO - 0.45)) / 0.45));
+  const ID = introDur();
+  if (time > ID) return 0;
+  const a = clamp(time / 0.4) * (1 - clamp((time - (ID - 0.4)) / 0.4));
   if (a <= 0) return 0;
   const S = st(), ctx = cx, e = easeOut(time / 0.7), dy = 50 * (1 - e);
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   // franja oscura detrás de la portada para que se lea sobre fotos claras
   const band = ctx.createLinearGradient(0, 480, 0, 1260);
   band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(0.3, 'rgba(0,0,0,0.42)'); band.addColorStop(0.7, 'rgba(0,0,0,0.42)'); band.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = band; ctx.fillRect(0, 480, W, 780);
+  const story = isStory();
+  if (!story) { ctx.fillStyle = band; ctx.fillRect(0, 480, W, 780); }
+  if (story) { // portada de historia: etiqueta fina entre rayas y título con palabras destacadas
+    const lab = (data.hEtiqueta || 'MI HISTORIA').toUpperCase();
+    ctx.font = '600 34px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 10); shadow(ctx, true, 14);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(lab, W / 2, 1150 + dy);
+    const lw = ctx.measureText(lab).width; setSpacing(ctx, 0);
+    ctx.fillRect(W / 2 - lw / 2 - 90, 1148 + dy, 60 * e, 3); ctx.fillRect(W / 2 + lw / 2 + 30 + 60 * (1 - e), 1148 + dy, 60 * e, 3); shadow(ctx, false);
+    const toks = parseRich(data.hTitulo || ''), at = wordTimes(toks, 0.9);
+    drawRich(ctx, toks, { cxp: W / 2, cyp: 1320, size: 100, maxW: 900, S, alpha: a, reveal: i => (time - 0.25 - at[i]) / 0.3 });
+    ctx.restore(); return a;
+  }
   // etiqueta (EN VENTA…)
   let y = 700 + dy;
   ctx.font = '700 40px Montserrat, system-ui, sans-serif'; setSpacing(ctx, 6);
-  const badge = data.op.toUpperCase(), bw = ctx.measureText(badge).width + 64;
+  const badge = (story ? (data.hEtiqueta || 'MI HISTORIA') : data.op).toUpperCase(), bw = ctx.measureText(badge).width + 64;
   shadow(ctx, true, 18); rr(ctx, (W - bw) / 2, y - 38, bw, 76, 38); ctx.fillStyle = S.badgeBg; ctx.fill(); shadow(ctx, false);
   ctx.fillStyle = S.badgeText; ctx.fillText(badge, W / 2, y + 2); setSpacing(ctx, 0);
   // título
-  const tt = S.titleUpper ? titleText().toUpperCase() : titleText();
+  const t0 = story ? (data.hTitulo || '') : titleText();
+  const tt = S.titleUpper ? t0.toUpperCase() : t0;
   let size = 104; ctx.font = S.title.replace('{s}', size);
   let lines = wrap(ctx, tt, 920);
   if (lines.length > 2) { size = 84; ctx.font = S.title.replace('{s}', size); lines = wrap(ctx, tt, 920); }
@@ -454,7 +625,7 @@ function drawIntro(time) {
   lines.slice(0, 3).forEach((l, k) => ctx.fillText(l, W / 2, y + k * size * 1.12));
   y += (Math.min(lines.length, 3) - 1) * size * 1.12;
   // precio
-  if (data.precio) {
+  if (data.precio && !story) {
     y += 150 + 30 * (1 - easeOut((time - 0.2) / 0.7));
     ctx.font = '800 128px Montserrat, system-ui, sans-serif';
     if (S.priceBlock) {
@@ -468,6 +639,7 @@ function drawIntro(time) {
 }
 
 function drawLowerThird(time, alpha) {
+  if (isStory()) return;
   const sp = specs(); if (!data.precio && !sp && !data.zona) return;
   const k = easeOut((time - (INTRO - 0.3)) / 0.6); if (k <= 0) return;
   const S = st(), ctx = cx, x = 50 - 120 * (1 - k), w = 980, pad = 48;
@@ -491,23 +663,16 @@ function drawLowerThird(time, alpha) {
   ctx.restore();
 }
 
+// Subtítulo grande en la parte de abajo: las palabras van apareciendo a la vez que las dice la voz.
 function drawCaption(c, local, alpha) {
   if (!c.caption) return;
-  const a = alpha * clamp((local - 0.2) / 0.35) * (1 - clamp((local - (c.dur - TD - 0.25)) / 0.3));
+  const a = alpha * (1 - clamp((local - (c.dur - TD - 0.15)) / 0.25));
   if (a <= 0) return;
-  const S = st(), ctx = cx, txt = S.capUpper ? c.caption.toUpperCase() : c.caption;
-  const e = easeOut((local - 0.2) / 0.5);
-  ctx.save(); ctx.globalAlpha = a; ctx.font = S.cap; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const lines = wrap(ctx, txt, 820), lh = 72, y0 = 470 + 30 * (1 - e) - (lines.length - 1) * lh / 2;
-  lines.forEach((l, i) => {
-    const y = y0 + i * lh;
-    if (S.capBg) {
-      const w = ctx.measureText(l).width + 56; shadow(ctx, true, 18);
-      rr(ctx, (W - w) / 2, y - 38, w, 76, 14); ctx.fillStyle = S.capBg; ctx.fill(); shadow(ctx, false);
-      ctx.fillStyle = S.capText; ctx.fillText(l, W / 2, y + 2);
-    } else { shadow(ctx, true, 20); ctx.fillStyle = S.capText; ctx.fillText(l, W / 2, y); }
-  });
-  ctx.restore();
+  const toks = parseRich(c.caption);
+  const start = voiceDelay(c.idx), dur = c.vbuf ? c.vbuf.duration * 0.92 : Math.min(1.1, c.dur * 0.35);
+  const at = wordTimes(toks, dur);
+  const panel = !isStory() && (data.precio || specs() || data.zona); // en pisos, el texto va encima de la ficha del precio
+  drawRich(cx, toks, { cxp: W / 2, cyp: panel ? 1030 : 1270, size: 82, maxW: 880, S: st(), alpha: a, reveal: i => (local - start - at[i] + 0.04) / 0.22 });
 }
 
 function drawEmpty() {
@@ -523,9 +688,9 @@ function render() {
   const ctx = cx; ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (!clips.length) { drawEmpty(); ctx.restore(); return; }
   const { i, local } = locate(t), seg = segs[i];
-  drawSeg(seg, local, 1);
-  const next = segs[i + 1];
-  if (next && local > seg.dur - TD) drawSeg(next, 0, easeInOut((local - (seg.dur - TD)) / TD));
+  const next = segs[i + 1], fade = next && local > seg.dur - TD ? (local - (seg.dur - TD)) / TD : 0;
+  drawSeg(seg, local, 1, (i > 0 ? punchIn(local) : 1) * (1 + 0.05 * fade * fade));
+  if (fade > 0) drawSeg(next, local - seg.dur, easeInOut(fade), punchIn(local - seg.dur));
   const outroStart = segs[segs.length - 1].start;
   const ov = 1 - clamp((t - (outroStart - TD)) / TD);
   if (ov > 0) {
@@ -567,11 +732,11 @@ function play() {
   playing = true; startPerf = performance.now(); startT = t;
   $('btnPlay').textContent = '❚❚';
   hookVideoAudio();
-  syncMedia(); musicPlay(t); loop();
+  syncMedia(); musicPlay(t); startVoices(t); loop();
 }
 function pause() {
   playing = false; $('btnPlay').textContent = '▶';
-  clips.forEach(c => c.type === 'video' && c.el.pause()); musicPause();
+  clips.forEach(c => c.type === 'video' && c.el.pause()); musicPause(); stopVoices();
 }
 function loop() {
   if (!playing) return;
@@ -629,8 +794,95 @@ function musicPlay(at) {
 function musicPause() { if (musicEl) musicEl.pause(); }
 function musicEnvelope() {
   if (!musicGain) return;
-  const g = +$('musicVol').value * clamp((total - t) / 1.5) * clamp(t / 0.3 + 0.2);
-  musicGain.gain.setTargetAtTime(g, actx.currentTime, 0.04);
+  // mientras habla la voz, la música baja sola
+  const talking = voiceList().some(v => t >= v.start - 0.2 && t < v.start + v.dur + 0.15);
+  const g = +$('musicVol').value * clamp((total - t) / 1.5) * clamp(t / 0.3 + 0.2) * (talking ? DUCK : 1);
+  musicGain.gain.setTargetAtTime(g, actx.currentTime, 0.09);
+}
+
+/* ---------- Voz en off (voces del Mac, a través de servidor.rb) ---------- */
+const VOICE_DELAY = 0.15, DUCK = 0.38;
+let outroVoice = null, voiceNodes = [], narrGain = null;
+const voiceDelay = k => k === 0 ? 0.3 : VOICE_DELAY;
+const plainText = s => String(s || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+// Las palabras en MAYÚSCULAS se pasan a minúsculas para que la voz no las deletree (DANA → dana).
+const ttsText = s => plainText(s).replace(/(^|[^\p{L}])(\p{Lu}{2,})(?=[^\p{L}]|$)/gu, (m, a, w) => a + w.toLowerCase());
+function voiceTextFor(c, k) {
+  if (c.voz) return c.voz;
+  if (k === 0 && isStory() && !c.caption) return data.hTitulo;
+  return c.caption;
+}
+async function ttsBuffer(text) {
+  const r = await fetch('/api/voz?voz=' + encodeURIComponent($('voiceSel').value) + '&velocidad=' + $('voiceRate').value, { method: 'POST', body: ttsText(text) });
+  if (!r.ok) throw new Error('No se ha podido generar la voz');
+  ensureAudio();
+  return actx.decodeAudioData(await r.arrayBuffer());
+}
+// Genera la voz de cada clip y del cierre. Con fit, cada clip dura lo que tarda en decirse su frase (+ un respiro).
+async function makeVoices({ fit = true, grid = 0, tail = 0.5 } = {}) {
+  let n = 0;
+  for (let k = 0; k < clips.length; k++) {
+    const c = clips[k], text = plainText(voiceTextFor(c, k));
+    if (!text) { c.vbuf = null; continue; }
+    c.vbuf = await ttsBuffer(text); c.vtext = text; n++;
+    if (fit) {
+      let d = Math.max(1.6, voiceDelay(k) + c.vbuf.duration + tail);
+      if (grid) d = Math.ceil(d / grid - 0.08) * grid;
+      c.dur = Math.round(d * 100) / 100;
+    }
+  }
+  const oc = plainText(isStory() ? data.hCierre : '¿Te interesa? Llámanos.');
+  outroVoice = oc ? { buf: await ttsBuffer(oc), text: oc } : null;
+  afterChange();
+  return n;
+}
+function voiceList() {
+  const out = [];
+  segs.forEach((s, k) => {
+    const buf = s.type === 'outro' ? outroVoice && outroVoice.buf : s.clip.vbuf;
+    if (buf) out.push({ start: s.start + (s.type === 'outro' ? 0.45 : voiceDelay(k)), dur: buf.duration, buf });
+  });
+  return out;
+}
+function startVoices(from) {
+  stopVoices(); const list = voiceList(); if (!list.length) return;
+  ensureAudio(); actx.resume();
+  if (!narrGain) { narrGain = actx.createGain(); narrGain.connect(actx.destination); narrGain.connect(musicDest); }
+  narrGain.gain.value = +$('voiceVol').value;
+  const now = actx.currentTime + 0.03;
+  for (const v of list) {
+    if (v.start + v.dur <= from) continue;
+    const src = actx.createBufferSource(); src.buffer = v.buf; src.connect(narrGain);
+    src.start(now + Math.max(0, v.start - from), Math.max(0, from - v.start));
+    voiceNodes.push(src);
+  }
+}
+function stopVoices() { voiceNodes.forEach(n => { try { n.stop(); } catch (e) {} }); voiceNodes = []; }
+
+/* Música hecha con loops de GarageBand (libres de derechos para vídeos propios).
+   stems: { nombre: url_wav }, parts: [{ from: s, on: { nombre: volumen }, lp: Hz }] → File WAV listo para loadMusic. */
+async function loopTrack(stems, parts, length, name = 'musica.wav') {
+  const SR = 44100, oc = new OfflineAudioContext(2, Math.ceil(length * SR), SR);
+  const master = oc.createGain(), lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
+  lp.connect(master); master.connect(oc.destination);
+  for (const [k, url] of Object.entries(stems)) {
+    const buf = await oc.decodeAudioData(await (await fetch(url, { cache: 'no-store' })).arrayBuffer());
+    const src = oc.createBufferSource(); src.buffer = buf; src.loop = true;
+    const g = oc.createGain(); g.gain.value = 0; src.connect(g); g.connect(lp);
+    parts.forEach(p => g.gain.setTargetAtTime(p.on[k] || 0, Math.max(0, p.from - 0.04), p.soft || 0.05));
+    src.start(0);
+  }
+  parts.forEach(p => lp.frequency.setTargetAtTime(p.lp || 20000, Math.max(0, p.from - 0.04), 0.25));
+  master.gain.setValueAtTime(1, Math.max(0, length - 2.2)); master.gain.linearRampToValueAtTime(0.0001, length);
+  const out = await oc.startRendering();
+  let peak = 0; for (let ch = 0; ch < 2; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); }
+  const norm = peak ? 0.89 / peak : 1, n = out.length, buf = new ArrayBuffer(44 + n * 4), dv = new DataView(buf);
+  const str = (o, s) => [...s].forEach((ch, i) => dv.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+  dv.setUint32(24, SR, true); dv.setUint32(28, SR * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, n * 4, true);
+  const L = out.getChannelData(0), R = out.getChannelData(1);
+  for (let i = 0, o = 44; i < n; i++, o += 4) { dv.setInt16(o, clamp(L[i] * norm, -1, 1) * 32767, true); dv.setInt16(o + 2, clamp(R[i] * norm, -1, 1) * 32767, true); }
+  return new File([buf], name, { type: 'audio/wav' });
 }
 
 /* ---------- Añadir material ---------- */
@@ -752,19 +1004,34 @@ function select(id) { selectedId = id; fillClipForm(); document.querySelectorAll
 const selClip = () => clips.find(c => c.id === selectedId);
 function fillClipForm() {
   const c = selClip(); $('clipForm').hidden = !c; $('clipEmpty').hidden = !!c; if (!c) return;
-  $('clipCaption').value = c.caption;
+  $('clipCaption').value = c.caption; $('clipVoz').value = c.voz || '';
   const maxDur = c.type === 'video' ? Math.max(0.5, Math.min(15, c.max - c.trim)) : 10;
   $('clipDur').max = maxDur; $('clipDur').value = c.dur; $('clipDurVal').textContent = c.dur.toFixed(1).replace('.0', '') + ' s';
   $('trimRow').hidden = $('soundRow').hidden = c.type !== 'video';
   $('clipSound').checked = !!c.sound;
   if (c.type === 'video') { $('clipTrim').max = Math.max(0, c.max - 1); $('clipTrim').value = c.trim; $('clipTrimVal').textContent = c.trim.toFixed(1) + ' s'; }
   $('clipFit').value = c.fit;
+  $('coverOpts').hidden = c.fit !== 'cover';
+  $('clipMotion').value = c.motion || 'auto';
+  $('clipFx').value = c.fx ?? 0.5;
+  $('clipZoom').value = c.zoom || 1; $('clipZoomVal').textContent = Math.round((c.zoom || 1) * 100) + ' %';
 }
+$('clipMotion').onchange = e => { const c = selClip(); if (c) { c.motion = e.target.value; render(); } };
+$('clipFx').oninput = e => { const c = selClip(); if (c) { c.fx = +e.target.value; render(); } };
+$('clipZoom').oninput = e => { const c = selClip(); if (c) { c.zoom = +e.target.value; $('clipZoomVal').textContent = Math.round(c.zoom * 100) + ' %'; render(); } };
 $('clipCaption').oninput = e => { const c = selClip(); if (!c) return; c.caption = e.target.value; const m = document.querySelector(`.blk[data-id="${c.id}"] .meta`); if (m) m.lastChild.textContent = c.caption || ' '; if (!playing) render(); };
+$('clipVoz').oninput = e => { const c = selClip(); if (c) c.voz = e.target.value.trim(); };
+$('btnVoice').onclick = async () => {
+  const b = $('btnVoice'); b.disabled = true; b.textContent = 'Generando voz…';
+  try { const n = await makeVoices(); toast(`Voz puesta en ${n} clip(s). Cada clip dura ahora lo que tarda en decirse su frase.`); }
+  catch (e) { toast('No se ha podido generar la voz: ' + e.message); }
+  b.disabled = false; b.textContent = 'Poner voz a los textos';
+};
+$('voiceVol').oninput = () => { if (narrGain) narrGain.gain.value = +$('voiceVol').value; };
 $('clipDur').oninput = e => { const c = selClip(); if (!c) return; c.dur = +e.target.value; afterChange(); };
 $('clipTrim').oninput = e => { const c = selClip(); if (!c) return; c.trim = +e.target.value; c.dur = Math.min(c.dur, Math.max(0.5, c.max - c.trim)); afterChange(); const s = segs.find(s => s.clip === c); setTime(s.start + 0.01); };
 $('clipSound').onchange = e => { const c = selClip(); if (c) { c.sound = e.target.checked; syncMedia(); } };
-$('clipFit').onchange = e => { const c = selClip(); if (!c) return; c.fit = e.target.value; render(); };
+$('clipFit').onchange = e => { const c = selClip(); if (!c) return; c.fit = e.target.value; $('coverOpts').hidden = c.fit !== 'cover'; render(); };
 $('clipLeft').onclick = () => moveSel(-1);
 $('clipRight').onclick = () => moveSel(1);
 function moveSel(d) { const i = clips.findIndex(c => c.id === selectedId), j = i + d; if (i < 0 || j < 0 || j >= clips.length) return; [clips[i], clips[j]] = [clips[j], clips[i]]; afterChange(); }
@@ -775,12 +1042,13 @@ $('clipDel').onclick = () => {
 };
 
 /* ---------- Datos del inmueble ---------- */
-const FIELDS = ['op', 'tipo', 'zona', 'precio', 'm2', 'hab', 'ban', 'extras', 'tel', 'web'];
-function fillForm() { FIELDS.forEach(k => $('f_' + k).value = data[k]); }
+const FIELDS = ['modo', 'hEtiqueta', 'hTitulo', 'hCierre', 'op', 'tipo', 'zona', 'precio', 'm2', 'hab', 'ban', 'extras', 'tel', 'web'];
+function fillForm() { FIELDS.forEach(k => $('f_' + k).value = data[k] ?? ''); showModo(); }
+function showModo() { $('secHistoria').hidden = !isStory(); $('secInmueble').hidden = isStory(); }
 function saveData() { try { localStorage.setItem('reels-gsm-datos', JSON.stringify({ data, styleKey })); } catch (e) {} }
 try { const s = JSON.parse(localStorage.getItem('reels-gsm-datos') || 'null'); if (s) { Object.assign(data, s.data); if (STYLES[s.styleKey]) styleKey = s.styleKey; } } catch (e) {}
 fillForm();
-FIELDS.forEach(k => $('f_' + k).addEventListener('input', e => { data[k] = e.target.value.trim(); saveData(); if (!playing) render(); }));
+FIELDS.forEach(k => $('f_' + k).addEventListener('input', e => { data[k] = e.target.value.trim(); if (k === 'modo') showModo(); saveData(); if (!playing) render(); }));
 
 /* ---------- Estilos ---------- */
 function renderStyles() {
@@ -800,14 +1068,14 @@ function pickMime() {
   const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
 }
-async function exportVideo() {
+async function exportRealtime() {
   if (!clips.length) return toast('Primero añade fotos o vídeos (o carga el ejemplo).');
   const mime = pickMime(); if (!mime) return toast('Este navegador no permite grabar vídeo. Usa Chrome o Safari actualizados.');
   pause(); setTime(0);
   await document.fonts.ready; await new Promise(r => setTimeout(r, 350));
   const stream = cv.captureStream(FPS);
   hookVideoAudio();
-  const withAudio = (musicEl && musicEl.src) || clips.some(c => c.type === 'video' && c.sound);
+  const withAudio = (musicEl && musicEl.src) || clips.some(c => (c.type === 'video' && c.sound) || c.vbuf);
   if (withAudio) { ensureAudio(); await actx.resume(); stream.addTrack(musicDest.stream.getAudioTracks()[0]); }
   const chunks = []; recCancelled = false;
   rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 });
@@ -818,7 +1086,7 @@ async function exportVideo() {
     if (recCancelled) return toast('Exportación cancelada.');
     const type = mime.split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
     const blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
-    const name = ('reel-' + [data.tipo, data.zona].filter(Boolean).join('-')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '.' + ext;
+    const name = ('reel-' + (isStory() ? (data.hTitulo || 'mi-historia') : [data.tipo, data.zona].filter(Boolean).join('-'))).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '.' + ext;
     $('resultVideo').src = url; $('resultDl').href = url; $('resultDl').download = name;
     $('resultNote').textContent = `${name} · ${(blob.size / 1048576).toFixed(1)} MB · 1080×1920` + (ext === 'webm' ? ' · Formato WebM: para subirlo a Instagram desde el móvil puede hacer falta pasarlo a MP4.' : '');
     $('resultDlg').showModal();
@@ -830,6 +1098,156 @@ async function exportVideo() {
   rec.start(250);
   onEnded = () => setTimeout(() => rec && rec.state !== 'inactive' && rec.stop(), 150);
   play();
+}
+/* ---------- Exportar fotograma a fotograma (WebCodecs) ----------
+   No depende de grabar en tiempo real: cada fotograma se dibuja, se codifica en H.264 y el sonido se mezcla aparte (AAC).
+   Funciona aunque la pestaña no esté a la vista y suele ir más rápido que el vídeo. */
+const yieldNow = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+async function canOffline() {
+  try {
+    if (!window.VideoEncoder || !window.AudioEncoder) return false;
+    const v = await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width: W, height: H, bitrate: 10e6, framerate: FPS });
+    const a = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 });
+    return !!(v.supported && a.supported);
+  } catch (e) { return false; }
+}
+// Mezcla en un solo audio la música (con sus fundidos y bajando cuando habla la voz), la voz y el sonido de los vídeos.
+async function mixAudio(SR) {
+  const oc = new OfflineAudioContext(2, Math.ceil(total * SR), SR), wins = voiceList();
+  if (musicEl && musicEl.src) {
+    const mb = await oc.decodeAudioData(await (await fetch(musicEl.src)).arrayBuffer());
+    const src = oc.createBufferSource(); src.buffer = mb; src.loop = true;
+    const g = oc.createGain(); src.connect(g); g.connect(oc.destination); g.gain.setValueAtTime(0, 0);
+    const vol = +$('musicVol').value;
+    for (let x = 0; x <= total; x += 0.02) {
+      const talking = wins.some(v => x >= v.start - 0.2 && x < v.start + v.dur + 0.15);
+      g.gain.setTargetAtTime(vol * clamp((total - x) / 1.5) * clamp(x / 0.3 + 0.2) * (talking ? DUCK : 1), x, 0.09);
+    }
+    src.start(0);
+  }
+  const vg = oc.createGain(); vg.gain.value = +$('voiceVol').value; vg.connect(oc.destination);
+  for (const v of wins) { const s = oc.createBufferSource(); s.buffer = v.buf; s.connect(vg); s.start(v.start); }
+  for (const s of segs) {
+    const c = s.clip; if (!c || c.type !== 'video' || !c.sound) continue;
+    try {
+      const b = await oc.decodeAudioData(await (await fetch(c.url)).arrayBuffer());
+      const src = oc.createBufferSource(), g = oc.createGain(); src.buffer = b; src.connect(g); g.connect(oc.destination);
+      g.gain.setValueAtTime(0, 0); g.gain.setTargetAtTime(1, s.start, 0.03); g.gain.setTargetAtTime(0, s.start + s.dur, 0.03);
+      src.start(s.start, c.trim, s.dur + 0.2);
+    } catch (e) { console.warn('sin sonido en', c.name, e); }
+  }
+  return oc.startRendering();
+}
+// Pone cada vídeo en el fotograma exacto que toca en el instante «time».
+async function seekVideosFor(time) {
+  const { i, local } = locate(time), seg = segs[i], next = segs[i + 1];
+  const want = [];
+  if (seg.clip && seg.clip.type === 'video') want.push([seg.clip, Math.min(seg.clip.trim + local, seg.clip.max - 0.05)]);
+  if (next && next.clip && next.clip.type === 'video' && local > seg.dur - TD) want.push([next.clip, next.clip.trim]);
+  for (const [c, target] of want) {
+    const v = c.el; if (!v.paused) v.pause();
+    if (Math.abs(v.currentTime - target) < 0.002 && !v.seeking) continue;
+    const done = new Promise(r => v.addEventListener('seeked', r, { once: true }));
+    v.currentTime = target;
+    await Promise.race([done, new Promise(r => setTimeout(r, 3000))]);
+  }
+}
+// MP4 mínimo (H.264 + AAC), sin librerías externas.
+function muxMp4({ width, height, fps, video, avcC, audio, asc, sampleRate, bitrate }) {
+  const u32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255], u16 = n => [(n >> 8) & 255, n & 255];
+  const s4 = s => [...s].map(ch => ch.charCodeAt(0));
+  const cat = parts => {
+    const arrs = parts.map(p => p instanceof Uint8Array ? p : Uint8Array.from(p.flat(Infinity)));
+    const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; arrs.forEach(a => { out.set(a, o); o += a.length; }); return out;
+  };
+  const box = (type, ...p) => { const b = cat(p); return cat([u32(b.length + 8), s4(type), b]); };
+  const full = (type, v, f, ...p) => box(type, [v, (f >> 16) & 255, (f >> 8) & 255, f & 255], ...p);
+  const matrix = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000].map(u32);
+  const VTS = 90000, vDelta = VTS / fps, vDur = video.length * vDelta, aDur = audio.length * 1024;
+  const movDur = Math.ceil(Math.max(vDur / VTS, aDur / sampleRate) * 1000);
+  const ftyp = box('ftyp', s4('isom'), u32(512), s4('isom'), s4('iso2'), s4('avc1'), s4('mp41'));
+  let off = ftyp.length + 8;
+  const vOff = video.map(s => { const o = off; off += s.b.length; return o; });
+  const aOff = audio.map(b => { const o = off; off += b.length; return o; });
+  const mdatHead = cat([u32(off - ftyp.length), s4('mdat')]);
+  const dinf = box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1)));
+  const tkhd = (id, dur, vol, w, h) => full('tkhd', 0, 3, u32(0), u32(0), u32(id), u32(0), u32(dur), u32(0), u32(0), u16(0), u16(0), u16(vol), u16(0), matrix, u32(w * 65536), u32(h * 65536));
+  const mdhd = (ts, dur) => full('mdhd', 0, 0, u32(0), u32(0), u32(ts), u32(dur), u16(0x55c4), u16(0));
+  const hdlr = (t, name) => full('hdlr', 0, 0, u32(0), s4(t), u32(0), u32(0), u32(0), s4(name), [0]);
+  const stbl = (entry, n, delta, sizes, offs, keys) => box('stbl',
+    full('stsd', 0, 0, u32(1), entry), full('stts', 0, 0, u32(1), u32(n), u32(delta)),
+    keys ? full('stss', 0, 0, u32(keys.length), keys.map(u32)) : [],
+    full('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1)), full('stsz', 0, 0, u32(0), u32(n), sizes.map(u32)), full('stco', 0, 0, u32(n), offs.map(u32)));
+  const avc1 = box('avc1', [0, 0, 0, 0, 0, 0], u16(1), u16(0), u16(0), u32(0), u32(0), u32(0), u16(width), u16(height),
+    u32(0x00480000), u32(0x00480000), u32(0), u16(1), new Array(32).fill(0), u16(0x18), u16(0xffff), box('avcC', avcC));
+  const dsi = [0x05, asc.length, ...asc], dcd = [0x04, 13 + dsi.length, 0x40, 0x15, 0, 0, 0, ...u32(bitrate), ...u32(bitrate), ...dsi], sl = [0x06, 1, 0x02];
+  const esds = full('esds', 0, 0, [0x03, 3 + dcd.length + sl.length, ...u16(2), 0, ...dcd, ...sl]);
+  const mp4a = box('mp4a', [0, 0, 0, 0, 0, 0], u16(1), u32(0), u32(0), u16(2), u16(16), u16(0), u16(0), u32(sampleRate * 65536), esds);
+  const keys = video.map((s, k) => s.key ? k + 1 : 0).filter(Boolean);
+  const vtrak = box('trak', tkhd(1, movDur, 0, width, height), box('mdia', mdhd(VTS, vDur), hdlr('vide', 'VideoHandler'),
+    box('minf', full('vmhd', 0, 1, u16(0), u16(0), u16(0), u16(0)), dinf, stbl(avc1, video.length, vDelta, video.map(s => s.b.length), vOff, keys))));
+  const atrak = box('trak', tkhd(2, movDur, 0x0100, 0, 0), box('mdia', mdhd(sampleRate, aDur), hdlr('soun', 'SoundHandler'),
+    box('minf', full('smhd', 0, 0, u16(0), u16(0)), dinf, stbl(mp4a, audio.length, 1024, audio.map(b => b.length), aOff, null))));
+  const mvhd = full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(movDur), u32(0x00010000), u16(0x0100), u16(0), u32(0), u32(0), matrix, [0, 0, 0, 0, 0, 0].map(u32), u32(3));
+  const moov = box('moov', mvhd, vtrak, atrak);
+  return new Blob([ftyp, mdatHead, ...video.map(s => s.b), ...audio, moov], { type: 'video/mp4' });
+}
+async function exportOffline(onProgress = () => {}) {
+  const SR = 48000, nF = Math.round(total * FPS);
+  // 1) sonido
+  onProgress(0, 'Mezclando el sonido…');
+  const ab = await mixAudio(SR);
+  // volumen general: se sube hasta casi el máximo sin que distorsione (como mucho ×2,5)
+  let pk = 0; for (let ch = 0; ch < 2; ch++) { const d = ab.getChannelData(ch); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); }
+  const norm = pk > 0 ? Math.min(2.5, 0.89 / pk) : 1;
+  if (norm !== 1) for (let ch = 0; ch < 2; ch++) { const d = ab.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= norm; }
+  const audio = []; let asc = null, aErr = null;
+  const ae = new AudioEncoder({ output: (ch, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) asc = new Uint8Array(meta.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); audio.push(b); }, error: e => aErr = e });
+  ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 });
+  const L = ab.getChannelData(0), R = ab.getChannelData(1);
+  for (let o = 0; o < ab.length; o += 1024) {
+    const n = Math.min(1024, ab.length - o), d = new Float32Array(n * 2); d.set(L.subarray(o, o + n), 0); d.set(R.subarray(o, o + n), n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o * 1e6 / SR), data: d });
+    ae.encode(ad); ad.close();
+  }
+  await ae.flush(); ae.close(); if (aErr) throw aErr;
+  if (!asc) asc = new Uint8Array([0x11, 0x90]); // AAC-LC, 48 kHz, estéreo
+  // 2) imagen
+  const video = []; let avcC = null, vErr = null;
+  const ve = new VideoEncoder({ output: (ch, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) avcC = new Uint8Array(meta.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); video.push({ b, key: ch.type === 'key', ts: ch.timestamp }); }, error: e => vErr = e });
+  ve.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 10e6, framerate: FPS, avc: { format: 'avc' } });
+  for (let k = 0; k < nF; k++) {
+    if (recCancelled) { ve.close(); throw new Error('cancelado'); }
+    t = k / FPS; await seekVideosFor(t); render();
+    const fr = new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    ve.encode(fr, { keyFrame: k % (FPS * 2) === 0 }); fr.close();
+    while (ve.encodeQueueSize > 6) await new Promise(r => ve.addEventListener('dequeue', r, { once: true }));
+    if (vErr) throw vErr;
+    if (k % 5 === 0) { onProgress(k / nF, 'Creando el vídeo…'); await yieldNow(); }
+  }
+  await ve.flush(); ve.close(); if (vErr) throw vErr;
+  if (!avcC) throw new Error('El codificador no ha dado la cabecera H.264');
+  video.sort((a, b) => a.ts - b.ts);
+  return muxMp4({ width: W, height: H, fps: FPS, video, avcC, audio, asc, sampleRate: SR, bitrate: 192000 });
+}
+function showExport(blob, ext) {
+  const url = URL.createObjectURL(blob);
+  const name = ('reel-' + (isStory() ? plainText(data.hTitulo) || 'mi-historia' : [data.tipo, data.zona].filter(Boolean).join('-'))).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.' + ext;
+  $('resultVideo').src = url; $('resultDl').href = url; $('resultDl').download = name;
+  $('resultNote').textContent = `${name} · ${(blob.size / 1048576).toFixed(1)} MB · 1080×1920` + (ext === 'webm' ? ' · Formato WebM: para subirlo a Instagram desde el móvil puede hacer falta pasarlo a MP4.' : '');
+  $('resultDlg').showModal();
+  window.lastExport = { name, bytes: blob.size, saved: null };
+  if (SERVER) saveToServer(blob, name).then(r => { window.lastExport.saved = r; $('resultNote').textContent += ' · Guardado también en la carpeta «salida».'; }).catch(e => { window.lastExport.saved = { ok: false, error: String(e) }; });
+}
+async function exportVideo() {
+  if (!clips.length) return toast('Primero añade fotos o vídeos (o carga el ejemplo).');
+  if (!(await canOffline())) return exportRealtime();
+  pause(); recCancelled = false; await document.fonts.ready;
+  document.body.classList.add('busy'); $('recBar').hidden = false; $('recProg').value = 0;
+  const prog = (p, msg) => { $('recProg').value = p; $('recText').textContent = `${msg} ${Math.round(100 * p)}%`; };
+  try { const blob = await exportOffline(prog); showExport(blob, 'mp4'); }
+  catch (e) { if (!recCancelled) { console.error(e); toast('No se ha podido exportar: ' + e.message); } else toast('Exportación cancelada.'); window.lastExport = { error: String(e) }; }
+  finally { document.body.classList.remove('busy'); $('recBar').hidden = true; setTime(0); }
 }
 $('recCancel').onclick = () => { recCancelled = true; onEnded = null; pause(); if (rec && rec.state !== 'inactive') rec.stop(); };
 $('resultClose').onclick = () => $('resultDlg').close();
@@ -895,13 +1313,14 @@ async function contactSheet(idx, n = 12) {
 $('btnEntrada').onclick = () => loadEntrada().catch(e => toast('No se ha podido leer la carpeta: ' + e));
 fetch('/api/entrada', { cache: 'no-store' }).then(r => r.ok && r.json()).then(list => {
   if (!Array.isArray(list)) return; SERVER = true; $('btnEntrada').hidden = false;
+  document.querySelectorAll('.voiceOnly').forEach(el => el.hidden = false);
   $('btnEntrada').textContent = `Cargar «entrada» (${list.length})`;
 }).catch(() => {});
 
 /* ---------- Arranque ---------- */
 buildSegs(); renderTimeline(); render();
 document.fonts.ready.then(render);
-['800 80px Montserrat', '600 40px Montserrat', '600 40px Inter', '700 80px "Playfair Display"', 'italic 500 60px "Playfair Display"'].forEach(f => document.fonts.load(f).then(() => { if (!playing) render(); }).catch(() => {}));
+['800 80px Montserrat', '600 40px Montserrat', '600 40px Inter', '700 80px "Playfair Display"', 'italic 500 60px "Playfair Display"', 'italic 700 80px "Playfair Display"', '900 80px Montserrat'].forEach(f => document.fonts.load(f).then(() => { if (!playing) render(); }).catch(() => {}));
 </script>
 </body>
 </html>
