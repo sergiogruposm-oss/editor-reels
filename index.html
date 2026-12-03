@@ -7,7 +7,7 @@
 <title>Editor de Reels · Grupo SM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Montserrat:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,700&display=swap" rel="stylesheet">
 <style>
   /* Tema oscuro como los editores de vídeo profesionales, con los colores de Grupo SM */
   :root{
@@ -154,6 +154,29 @@
   .aclip.voz{background:#2F64C2}.aclip.mus{background:#178B75}
   .aclip.txt{background:#C9772B;cursor:pointer}.aclip.stk{background:#7A55C7;cursor:pointer}
   .aclip.txt.sel,.aclip.stk.sel{box-shadow:inset 0 0 0 2px var(--sel)}
+  /* Capas: textos y stickers sueltos que se mueven con el ratón */
+  .canvasWrap{position:relative}
+  #layerBox{position:absolute;border:2px solid #fff;outline:1px solid rgba(0,0,0,.55);border-radius:4px;cursor:move;touch-action:none;z-index:3}
+  #layerBox .lbScale{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--sel);border:2px solid #fff;cursor:nwse-resize}
+  #layerBox .lbDel{position:absolute;right:-13px;top:-13px;width:26px;height:26px;border-radius:50%;padding:0;background:#E5322D;color:#fff;border:2px solid #fff;font-size:15px;line-height:1;cursor:pointer}
+  #layerGuide{position:absolute;width:0;border-left:2px dashed #FFD43B;pointer-events:none;z-index:2}
+  .aclip.lay{cursor:grab;touch-action:none}
+  .aclip.lay .lh,.aclip.lay .rh{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:1}
+  .aclip.lay .lh{left:0}.aclip.lay .rh{right:0}
+  .aclip.lay.sel .lh,.aclip.lay.sel .rh{background:rgba(255,255,255,.4)}
+  .tlLabels .lc{height:24px}
+  .presetGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 14px}
+  .ptile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;border-radius:8px;background:repeating-conic-gradient(#2a2c33 0 25%,#23252b 0 50%) 0 0/16px 16px;border:1px solid var(--line);color:var(--text);cursor:pointer;padding:6px;overflow:hidden}
+  .ptile small{font-size:11px;color:var(--text)}
+  .ptile:hover{border-color:var(--sel)}
+  .etile{font-size:28px;line-height:1;padding:8px 0;border-radius:8px;background:var(--surface2);border:1px solid transparent;cursor:pointer}
+  .etile:hover{border-color:var(--sel)}
+  .swatches{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 12px}
+  .swatches button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.3);padding:0;cursor:pointer}
+  .swatches button.on{outline:2px solid var(--sel);outline-offset:2px}
+  #layerForm h2{margin:0 0 10px}
+  #layerForm textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font:inherit;font-size:14px;color:var(--ink);resize:vertical}
+  .lblsm{display:block;font-size:12px;font-weight:500;color:var(--text)}
   .atrack .empty{position:absolute;left:8px;top:6px;font-size:11px;color:#5E626D;white-space:nowrap}
   .atrack.tt .empty{top:4px}
   .playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
@@ -163,10 +186,32 @@
 
   dialog{border:0;border-radius:16px;padding:22px;max-width:420px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.5);background:var(--surface);color:var(--ink)}
   dialog::backdrop{background:rgba(0,0,0,.6)}
+  #projDlg{max-width:560px}
+  #projList{display:grid;gap:8px;margin:14px 0;max-height:52vh;overflow-y:auto}
+  .projRow{display:grid;grid-template-columns:48px 1fr auto auto;gap:10px;align-items:center;padding:8px;border-radius:10px;background:var(--surface2)}
+  .projRow.cur{outline:2px solid var(--accent)}
+  .projRow img{width:48px;height:85px;object-fit:cover;border-radius:6px;background:#000}
+  .projRow .pi{display:grid;gap:3px;min-width:0}
+  .projRow .pi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   dialog video{width:100%;max-height:55vh;border-radius:10px;background:#000;display:block;margin:12px 0}
   dialog h3{margin:0;font:700 18px Montserrat,sans-serif;color:var(--ink)}
   dialog .row{justify-content:flex-end}
   dialog a.primary{background:var(--accent);color:#fff;text-decoration:none;border-radius:8px;padding:8px 14px;font-weight:600}
+  /* «Montar solo»: letra grande */
+  button.auto{background:#7B4DFF;border-color:#7B4DFF;color:#fff;font-weight:700}
+  button.auto:hover{background:#6A3BEE}
+  button.pulse{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,50,43,.7)}50%{box-shadow:0 0 0 10px rgba(224,50,43,0)}}
+  dialog#autoDlg{max-width:760px;width:94vw;padding:clamp(18px,3vw,32px);font-size:19px}
+  #autoDlg h3{font-size:26px}
+  #autoDlg .big{font:700 20px Montserrat,sans-serif;margin:18px 0 8px;color:var(--ink)}
+  #autoDlg .opts{display:flex;flex-wrap:wrap;gap:8px}
+  #autoDlg .opts button{font-size:19px;padding:10px 16px;border-radius:12px}
+  #autoDlg .opts button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #autoDlg textarea{width:100%;box-sizing:border-box;font:500 20px/1.5 Inter,system-ui,sans-serif;padding:12px;border-radius:12px;background:var(--surface2);color:var(--ink);border:1px solid #444}
+  #autoDlg #autoNota{font-size:17px;margin:10px 0 0;line-height:1.4}
+  #autoDlg .row{display:flex;gap:10px;margin-top:16px}
+  #autoDlg .row button{font-size:19px;padding:11px 20px}
   /* grabador de voz: letra muy grande para leer sin gafas */
   dialog#prompter{max-width:980px;width:94vw;padding:clamp(18px,3vw,40px)}
   #prBody{outline:none}
@@ -201,7 +246,11 @@
   <div class="brand"><img id="hdrLogo" alt=""><b>Editor de Reels</b><span>Grupo SM</span></div>
   <div class="actions">
     <button id="btnEntrada" hidden>Cargar carpeta «entrada»</button>
+    <span id="saveState" class="muted" style="font-size:12px"></span>
+    <button id="btnProjects">📁 Proyectos</button>
+    <button id="btnSave">💾 Guardar</button>
     <button id="btnDemo">Cargar ejemplo</button>
+    <button id="btnAuto" class="auto" title="El editor pone imágenes, música y efectos. Tú solo grabas la voz.">✨ Montar solo</button>
     <button id="btnRecTop" class="rec">🎙 Grabar mi voz</button>
     <button id="btnExport" class="primary">⬇ Exportar</button>
   </div>
@@ -241,6 +290,10 @@
           <label style="margin-top:10px">Volumen de la música
             <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.8">
           </label>
+          <label style="margin-top:10px">Volumen de los efectos (whoosh, cámara, monedas…)
+            <input type="range" id="sfxVol" min="0" max="1.5" step="0.05" value="0.8">
+          </label>
+          <p class="muted">La música y los efectos de «✨ Montar solo» son de Mixkit (licencia libre para redes y anuncios).</p>
         </section>
         <section>
           <h2>Voz en off</h2>
@@ -274,6 +327,10 @@
       </div>
 
       <div class="pane" data-pane="texto" hidden>
+        <h2>Añadir texto</h2>
+        <div class="note">Pulsa un estilo: el texto sale donde está la raya roja. Luego lo mueves con el ratón en el vídeo y lo escribes a la derecha.</div>
+        <div class="presetGrid" id="textPresets"></div>
+        <h2>Texto de cada clip</h2>
         <div class="note">Elige un clip abajo y escribe su texto a la derecha, en <b>Texto</b>. Lo que pongas entre *asteriscos* sale destacado.</div>
 <h2>Subtítulos automáticos</h2>
 <div class="note">Escucha tu voz y lo que se dice en los vídeos y escribe los subtítulos solo, a la vez que se habla. Es gratis y funciona dentro del ordenador: la primera vez descarga el programa.</div>
@@ -295,7 +352,10 @@
       </div>
 
       <div class="pane" data-pane="stickers" hidden>
-        <div class="note">Elige un clip abajo y pulsa un sticker para ponérselo.</div>
+        <div class="note">Pulsa un sticker: sale donde está la raya roja. Luego lo mueves con el ratón en el vídeo, y en la línea de tiempo eliges cuánto dura.</div>
+        <h2>Emojis</h2>
+        <div class="grid4" id="emojiGrid"></div>
+        <h2 style="margin-top:14px">Iconos</h2>
         <div class="grid4" id="stickerGrid"></div>
       </div>
 
@@ -364,7 +424,7 @@
       <progress id="recProg" max="1" value="0"></progress>
       <button id="recCancel">Cancelar</button>
     </div>
-    <div class="canvasWrap"><canvas id="cv" width="1080" height="1920"></canvas></div>
+    <div class="canvasWrap"><canvas id="cv" width="1080" height="1920"></canvas><div id="layerGuide" hidden></div><div id="layerBox" hidden><span class="lbScale" title="Arrastra para cambiar el tamaño"></span><button class="lbDel" title="Quitar" aria-label="Quitar">×</button></div></div>
     <div class="transport">
       <button id="btnPlay" aria-label="Reproducir">▶</button>
       <input type="range" id="scrub" min="0" max="1" step="0.01" value="0">
@@ -442,6 +502,23 @@
           <p class="muted">La música y tu voz se ajustan en la pestaña <b>Audio</b> de la izquierda.</p>
         </div>
       </div>
+      <div id="layerForm" hidden>
+        <h2 id="lfTitle">Texto</h2>
+        <label id="lfTextRow">Texto
+          <textarea id="lfText" rows="3" maxlength="200" placeholder="Escribe aquí"></textarea>
+          <span class="muted">Entre *asteriscos* sale en otro color. Intro = otra línea.</span>
+        </label>
+        <label id="lfFontRow">Letra <select id="lfFont"></select></label>
+        <label>Tamaño <input type="range" id="lfSize" min="20" max="400" step="2"></label>
+        <div id="lfColorRow"><span class="lblsm">Color</span><div class="swatches" id="lfColors"></div></div>
+        <label id="lfStyleRow">Estilo <select id="lfStyle"></select></label>
+        <label>Animación de entrada <select id="lfAnim"></select></label>
+        <label>Empieza en el segundo: <b id="lfStartVal"></b><input type="range" id="lfStart" min="0" step="0.1"></label>
+        <label>Dura: <b id="lfDurVal"></b><input type="range" id="lfDur" min="0.3" max="15" step="0.1"></label>
+        <label>Girar: <b id="lfRotVal"></b><input type="range" id="lfRot" min="-45" max="45" step="1"></label>
+        <div class="row"><button id="lfCenter">Centrar</button><button id="lfDup">Duplicar</button><button id="lfDel" class="danger">Quitar</button></div>
+        <p class="muted" style="margin-top:10px">Muévelo arrastrando en el vídeo. El punto de la esquina cambia el tamaño. En la línea de tiempo, arrastra el bloque o sus bordes.</p>
+      </div>
     </div>
   </aside>
 </main>
@@ -464,6 +541,16 @@
 </div>
 </footer>
 
+<dialog id="projDlg">
+  <h3>Tus proyectos</h3>
+  <label>Nombre de este proyecto
+    <input id="projName" maxlength="60" placeholder="Ej.: Mi historia">
+  </label>
+  <div class="row"><button id="projSaveNow" class="primary">💾 Guardar ahora</button><button id="projNew">＋ Proyecto nuevo</button></div>
+  <div id="projList"></div>
+  <p class="muted">Se guardan en este ordenador, dentro del navegador. Mientras editas se guarda solo cada pocos segundos, como en CapCut.</p>
+  <div class="row"><button id="projClose">Cerrar</button></div>
+</dialog>
 <dialog id="resultDlg">
   <h3>¡Vídeo listo!</h3>
   <video id="resultVideo" controls playsinline></video>
@@ -472,6 +559,19 @@
     <button id="resultClose">Cerrar</button>
     <a id="resultDl" class="primary" download>Descargar vídeo</a>
   </div>
+</dialog>
+<dialog id="autoDlg">
+  <h3>✨ Montar solo</h3>
+  <p style="margin:6px 0 0">Pongo yo las imágenes, la música y los efectos. <b>Tú solo grabas la voz.</b></p>
+  <div class="big">¿De qué va el reel?</div>
+  <div class="opts"><button data-tipo="piso">🏠 Un piso</button><button data-tipo="consejo">💡 Un consejo u otro tema</button></div>
+  <div class="big">Música</div>
+  <div class="opts"><button data-mus="auto">Automática</button><button data-mus="alegre">Alegre</button><button data-mus="energia">Con energía</button><button data-mus="emocion">Emocionante</button><button data-mus="elegante">Elegante</button></div>
+  <div class="big">Lo que vas a decir <span class="muted" style="font-weight:400">(una frase en cada línea; lo que va entre *asteriscos* sale en amarillo)</span></div>
+  <textarea id="autoFrases" rows="7"></textarea>
+  <button id="autoRehacer" style="margin-top:6px">↻ Volver a las frases de ejemplo</button>
+  <p id="autoNota" class="muted"></p>
+  <div class="row" style="justify-content:flex-end"><button id="autoCancel">Cancelar</button><button id="autoGo" class="primary">✨ Montar</button></div>
 </dialog>
 <dialog id="prompter">
   <div id="prBody" tabindex="-1">
@@ -539,6 +639,9 @@ const STYLES = {
     decoBg: '#E0322B', decoFg: '#FFFFFF', decoRing: '#FFFFFF', chunk: 3, noBadges: true
   }
 };
+// «Capítulo»: como los reels de casas de lujo: una palabra fina en blanco y la palabra clave grande en azul claro, a la altura del pecho.
+STYLES.capitulo = { ...STYLES.reel, label: 'Capítulo (fino y azul)', swatch: ['#F4F7FA', '#3CC8F0'], capitulo: true, chunk: 2, jump: 0,
+  capFont: '300 {s}px Montserrat, system-ui, sans-serif', capColor: '#FFFFFF', hiFont: '700 {s}px Montserrat, system-ui, sans-serif', hiColor: '#5FD3F5', capUpper: false };
 
 /* ---------- Estado ---------- */
 let clips = [];
@@ -546,6 +649,7 @@ const library = [];      // todo lo importado (panel «Medios»)          // {id
 let segs = [], total = 0;
 let t = 0, playing = false, startPerf = 0, startT = 0, onEnded = null;
 let selectedId = null, styleKey = 'marca', nextId = 1;
+let layers = [], selLayerId = null, nextLayerId = 1; // textos y stickers sueltos, con su propio tiempo (pistas «Aa»)
 const data = { modo: 'inmueble', hEtiqueta: 'MI HISTORIA', hTitulo: '', hCierre: 'Gracias por confiar en nosotros',
   op: 'En venta', tipo: 'Piso', zona: '', precio: '', m2: '', hab: '', ban: '', extras: '', tel: '697 653 172', web: 'inmobiliariagruposm.com', logo: false };
 const isStory = () => data.modo === 'historia';
@@ -591,7 +695,7 @@ const titleText = () => data.zona ? `${data.tipo} en ${data.zona}` : data.tipo;
 function buildSegs() {
   segs = []; let s = 0;
   clips.forEach((c, k) => { segs.push({ type: c.type, clip: c, start: s, dur: c.dur, idx: k }); s += c.dur; });
-  if (clips.length) { const od = Math.max(OUTRO, outroVoice ? 0.45 + outroVoice.buf.duration + 1.3 : 0); segs.push({ type: 'outro', start: s, dur: od }); s += od; }
+  if (clips.length) { const od = Math.max(data.cierreDur || OUTRO, outroVoice ? 0.45 + outroVoice.buf.duration + 1.3 : 0); segs.push({ type: 'outro', start: s, dur: od }); s += od; }
   total = s; if (t > total) t = total;
 }
 function locate(time) {
@@ -662,8 +766,37 @@ function drawClip(c, local, alpha, sc = 1, dx = 0) {
     }
   }
   ctx.restore();
+  if (c.efecto === 'boceto' && local < BOCETO_T) drawBoceto(local, alpha);
 }
 const pixC = document.createElement('canvas'), pixX = pixC.getContext('2d');
+/* «Boceto de luz»: al entrar el clip, sus líneas se dibujan con luz cálida sobre fondo oscuro (1 s) y luego aparece la foto,
+   como los muebles dibujados con luz de los reels de casas de lujo. Las líneas salen de la propia imagen (bordes, filtro Sobel). */
+const BOCETO_T = 1.9;
+const bocC = document.createElement('canvas'); bocC.width = 270; bocC.height = 480; const bocX = bocC.getContext('2d', { willReadFrequently: true });
+const bocO = document.createElement('canvas'); bocO.width = 270; bocO.height = 480; const bocOX = bocO.getContext('2d');
+function drawBoceto(local, alpha) {
+  const w = 270, h = 480;
+  bocX.drawImage(cv, 0, 0, w, h);
+  const src = bocX.getImageData(0, 0, w, h).data, out = bocOX.createImageData(w, h), o = out.data, L = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = src[j] * 0.299 + src[j + 1] * 0.587 + src[j + 2] * 0.114;
+  const draw = clamp(local / 1.0), reveal = clamp((local - 0.95) / 0.8);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const gx = -L[i - w - 1] - 2 * L[i - 1] - L[i + w - 1] + L[i - w + 1] + 2 * L[i + 1] + L[i + w + 1];
+    const gy = -L[i - w - 1] - 2 * L[i - w] - L[i - w + 1] + L[i + w - 1] + 2 * L[i + w] + L[i + w + 1];
+    const mag = clamp((Math.sqrt(gx * gx + gy * gy) / 4 - 16) / 60);
+    const d = x / w * 0.45 + (1 - y / h) * 0.55, vis = clamp((draw * 1.2 - d) / 0.12); // se dibuja de abajo a arriba
+    const j = i * 4; o[j] = 255; o[j + 1] = 232; o[j + 2] = 196; o[j + 3] = mag * vis * (1 - reveal) * 255;
+  }
+  bocOX.putImageData(out, 0, 0);
+  cx.save();
+  cx.globalAlpha = alpha * 0.9 * (1 - easeInOut(reveal)); cx.fillStyle = 'rgb(10,10,12)'; cx.fillRect(0, 0, W, H);
+  cx.globalAlpha = alpha; cx.globalCompositeOperation = 'lighter'; cx.imageSmoothingEnabled = true;
+  if (CAN_FILTER) { cx.filter = 'blur(12px)'; cx.drawImage(bocO, 0, 0, W, H); cx.filter = 'none'; }
+  cx.drawImage(bocO, 0, 0, W, H); cx.drawImage(bocO, 0, 0, W, H);
+  cx.restore();
+}
+
 
 function drawOutro(local, alpha) {
   const ctx = cx; ctx.save(); ctx.globalAlpha = alpha;
@@ -882,7 +1015,7 @@ function drawIntro(time) {
 }
 
 function drawLowerThird(time, alpha) {
-  if (isStory()) return;
+  if (isStory() || data.sinFicha) return; // con «Montar solo» los datos van en las frases y el gancho
   const sp = specs(); if (!data.precio && !sp && !data.zona) return;
   const k = easeOut((time - (INTRO - 0.3)) / 0.6); if (k <= 0) return;
   const S = st(), ctx = cx, x = 50 - 120 * (1 - k), w = 980, pad = 48;
@@ -913,6 +1046,10 @@ function capTiming(c, local, fallbackDur) {
     const sg = c.subs.find(s => local >= s.t0 - 0.05 && local <= s.t1 + 0.35);
     return sg ? { text: sg.text, start: sg.t0, dur: Math.max(0.3, (sg.t1 - sg.t0) * 0.92) } : { text: '' };
   }
+  if (c.grupo) { // «Montar solo»: cada plano enseña su trozo de la frase mientras dura
+    const s0 = c.cabeza && c.vbuf ? voiceDelay(c.idx) : 0.03;
+    return { text: c.caption, start: s0, dur: Math.max(0.35, (c.dur - s0 - 0.12) * 0.9) };
+  }
   return { text: c.caption, start: voiceDelay(c.idx), dur: c.vbuf ? c.vbuf.duration * 0.92 : fallbackDur };
 }
 function drawCaption(c, local, alpha) {
@@ -935,10 +1072,11 @@ function drawCaption(c, local, alpha) {
 function drawChunks(c, local, a) {
   const S = st();
   const ct = capTiming(c, local, Math.max(0.8, c.dur - TD - 0.6));
-  if (ct.text) {
+  if (S.capitulo) drawCapitulo(c, local, a, ct);
+  else if (ct.text) {
     const toks = [], n = S.chunk || 3; // los signos de puntuación van pegados a su palabra y no se ven
     parseRich(ct.text).forEach(k => { if (k.glue && toks.length) toks[toks.length - 1].w += k.w; else toks.push({ ...k }); });
-    toks.forEach(k => k.w = k.w.replace(/[.,;:…!?¡¿]+/g, '')); for (let i = toks.length - 1; i >= 0; i--) if (!toks[i].w) toks.splice(i, 1);
+    toks.forEach(k => k.w = k.w.replace(/(?<!\d)[.,]+|[.,]+(?!\d)|[;:…!?¡¿]+/g, '')); for (let i = toks.length - 1; i >= 0; i--) if (!toks[i].w) toks.splice(i, 1);
     const start = ct.start, at = wordTimes(toks, ct.dur), tl = local - start;
     if (tl >= -0.05) {
       let ci = 0; for (let k = 0; k < toks.length; k += n) if (tl >= at[k] - 0.05) ci = k;
@@ -964,6 +1102,41 @@ function drawChunks(c, local, a) {
   const fx = c.efecto || 'auto', ic = c.icon == null || c.icon === 'auto' ? autoIcon(c.caption) : c.icon;
   if (fx === 'lluvia' || (fx === 'auto' && (ic === 'lluvia' || ic === 'agua'))) drawRain(local, a * clamp(local / 0.4));
   if (fx === 'flash' && local < 0.35) { cx.save(); cx.globalAlpha = a * (1 - local / 0.35); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.restore(); }
+}
+
+/* Textos del estilo «Capítulo». Cada clip lleva sus frases separadas con « / »; en cada frase, lo que va entre *asteriscos*
+   sale grande y en azul claro, y el resto, fino y pequeño encima. Las frases se reparten a lo largo del clip (o de la voz). */
+function drawCapitulo(c, local, a, ct) {
+  if (!ct || !ct.text) return;
+  let beats = ct.text.split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean);
+  if (beats.length === 1 && !beats[0].includes('*')) { const w = beats[0].split(/\s+/); beats = []; for (let i = 0; i < w.length; i += 3) beats.push(w.slice(i, i + 3).join(' ')); }
+  const span = Math.max(0.6, Math.min(ct.dur, c.dur - ct.start - 0.1)), tl = local - ct.start;
+  if (tl < -0.05) return;
+  const per = span / beats.length, bi = Math.min(beats.length - 1, Math.floor(Math.max(0, tl) / per)), since = tl - bi * per;
+  const m = beats[bi].match(/^(.*?)\*([^*]+)\*(.*)$/);
+  const small = (m ? (m[1] + ' ' + m[3]) : beats[bi]).replace(/\*/g, '').replace(/\s+/g, ' ').trim(), big = m ? m[2].trim() : '';
+  const ctx = cx, e = easeOut(clamp(since / 0.28)), y0 = 1130;
+  ctx.save(); ctx.globalAlpha = a * clamp(since / 0.16); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  let bs = 150; const bigFont = sz => `700 ${sz}px Montserrat, system-ui, sans-serif`;
+  if (big) { ctx.font = bigFont(bs); while (ctx.measureText(big).width > 960 && bs > 70) { bs -= 6; ctx.font = bigFont(bs); } }
+  const ss = big ? 76 : 94; ctx.font = `300 ${ss}px Montserrat, system-ui, sans-serif`;
+  let ss2 = ss; while (small && ctx.measureText(small).width > 940 && ss2 > 40) { ss2 -= 4; ctx.font = `300 ${ss2}px Montserrat, system-ui, sans-serif`; }
+  const rise = 26 * (1 - e);
+  if (small) {
+    const ys = big ? y0 - bs * 0.78 : y0;
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 3;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(small, W / 2, ys + rise); ctx.fillText(small, W / 2, ys + rise);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  }
+  if (big) {
+    ctx.font = bigFont(bs); const sc = 1.06 - 0.06 * e;
+    ctx.translate(W / 2, y0 + rise * 0.6); ctx.scale(sc, sc);
+    const g = ctx.createLinearGradient(0, -bs * 0.8, 0, bs * 0.1); g.addColorStop(0, '#D6F7FF'); g.addColorStop(0.45, '#7FDDF7'); g.addColorStop(1, '#25B2E8');
+    ctx.shadowColor = 'rgba(0,20,35,0.6)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = g; ctx.fillText(big, 0, 0); ctx.fillText(big, 0, 0);
+  }
+  ctx.restore();
 }
 
 /* Tarjeta de texto: fondo gris oscuro que se mueve como humo y una frase o cifra enorme. Lo que va entre *asteriscos*, en rojo.
@@ -1166,13 +1339,15 @@ function render() {
   const outroStart = segs[segs.length - 1].start;
   const ov = 1 - clamp((t - (outroStart - TD)) / TD);
   if (ov > 0) {
-    drawShade(ov);
+    drawShade(ov * (st().capitulo ? 0.5 : 1));
     const ia = drawIntro(t);
     if (seg.type !== 'outro') drawCaption(seg.clip, local, ov * (1 - ia));
     drawLowerThird(t, ov);
     if (data.logo) drawBrandTag(ov);
   }
+  drawLayers(ctx, t);
   ctx.restore();
+  positionLayerBox();
 }
 
 /* ---------- Reproducción ---------- */
@@ -1205,11 +1380,11 @@ function play() {
   playing = true; startPerf = performance.now(); startT = t;
   $('btnPlay').textContent = '❚❚';
   hookVideoAudio();
-  syncMedia(); musicPlay(t); startVoices(t); loop();
+  syncMedia(); musicPlay(t); startVoices(t); startSfx(t); loop();
 }
 function pause() {
   playing = false; $('btnPlay').textContent = '▶';
-  clips.forEach(c => c.type === 'video' && c.el.pause()); musicPause(); stopVoices();
+  clips.forEach(c => c.type === 'video' && c.el.pause()); musicPause(); stopVoices(); stopSfx();
 }
 function loop() {
   if (!playing) return;
@@ -1257,7 +1432,7 @@ function loadMusic(file) {
   ensureAudio();
   if (!musicEl) { musicEl = new Audio(); musicEl.loop = true; actx.createMediaElementSource(musicEl).connect(musicGain); }
   if (musicEl.src) URL.revokeObjectURL(musicEl.src);
-  musicEl.src = URL.createObjectURL(file);
+  musicEl.src = URL.createObjectURL(file); musicEl._key = file._key || null;
   $('musicName').textContent = '♪ ' + file.name;
   musicName = file.name; musicBuf = null;
   file.arrayBuffer().then(ab => actx.decodeAudioData(ab)).then(b => { musicBuf = b; renderTimeline(); }).catch(() => {});
@@ -1304,6 +1479,7 @@ const plainText = s => String(s || '').replace(/\*/g, '').replace(/\s+/g, ' ').t
 // Las palabras en MAYÚSCULAS se pasan a minúsculas para que la voz no las deletree (DANA → dana).
 const ttsText = s => plainText(s).replace(/(^|[^\p{L}])(\p{Lu}{2,})(?=[^\p{L}]|$)/gu, (m, a, w) => a + w.toLowerCase());
 function voiceTextFor(c, k) {
+  if (c.grupo && !c.cabeza) return ''; // «Montar solo»: la frase entera la lleva el primer plano del grupo
   if (c.voz) return c.voz;
   if (k === 0 && isStory() && !c.caption) return data.hTitulo;
   return c.caption;
@@ -1327,6 +1503,7 @@ async function makeVoices({ fit = true, grid = 0, tail = 0.5 } = {}) {
       c.dur = Math.round(d * 100) / 100;
     }
   }
+  if (fit) fitGroups();
   const oc = plainText(isStory() ? data.hCierre : '¿Te interesa? Llámanos.');
   outroVoice = oc ? { buf: await ttsBuffer(oc), text: oc } : null;
   afterChange();
@@ -1411,6 +1588,7 @@ async function setVoiceSpeed(list, rate, withOutro) {
     if (outroVoice.buf !== outroVoice._fast) outroVoice.buf0 = outroVoice.buf;
     outroVoice.buf = outroVoice._fast = stretchBuffer(outroVoice.buf0, rate);
   }
+  fitGroups();
   afterChange();
   return n;
 }
@@ -1431,11 +1609,12 @@ $('clipVozSpeed').onchange = async e => {
 // Duración de cada clip según lo que tarda la voz en decir su frase (+ un respiro). grid: encaja los cortes con el ritmo.
 function fitToVoices({ grid = 0, tail = 0.5 } = {}) {
   clips.forEach((c, k) => {
-    if (!c.vbuf) return;
+    if (!c.vbuf || c.grupo) return;
     let d = Math.max(1.6, voiceDelay(k) + c.vbuf.duration + tail);
     if (grid) d = Math.ceil(d / grid - 0.08) * grid;
     c.dur = Math.round(d * 100) / 100;
   });
+  fitGroups(Math.min(tail, 0.35)); // los grupos de «Montar solo» se reparten el tiempo de su frase
 }
 // Huecos para la voz, en orden: cada clip que tiene algo que decir y, al final, el cierre.
 function voiceSlots() {
@@ -1674,11 +1853,11 @@ function loadDemo() {
 let dragId = null;
 // Deshacer: se guarda una copia de los clips antes de cada cambio en la línea de tiempo.
 const undoStack = [];
-function pushUndo() { undoStack.push({ clips: clips.map(c => ({ ...c })), sel: selectedId }); if (undoStack.length > 40) undoStack.shift(); }
+function pushUndo() { undoStack.push({ clips: clips.map(c => ({ ...c })), layers: layers.map(l => ({ ...l })), sel: selectedId, lsel: selLayerId }); if (undoStack.length > 40) undoStack.shift(); }
 function undo() {
   const s = undoStack.pop(); if (!s) return toast('No hay nada que deshacer.');
   if (playing) pause();
-  clips = s.clips; selectedId = s.sel; afterChange(); toast('Deshecho.');
+  clips = s.clips; if (s.layers) layers = s.layers; selectedId = s.sel; selLayerId = s.lsel ?? null; afterChange(); toast('Deshecho.');
 }
 // Onda del sonido: picos cada centésima de segundo, calculados una sola vez por audio.
 const peaksCache = new WeakMap();
@@ -1712,6 +1891,12 @@ function renderTimeline() {
     html += `<i class="${big ? 'big' : ''}" style="left:${s * PPS}px"></i>` + (big ? `<b style="left:${s * PPS}px">${fmt(s)}</b>` : '');
   }
   ruler.innerHTML = html; inner.appendChild(ruler);
+// capas: textos y stickers sueltos, en filas para que no se pisen (como las pistas de CapCut)
+  const rows = layerRows();
+  document.querySelector('.tlLabels').innerHTML = '<span class="lc" title="Textos y stickers sueltos">Aa</span>'.repeat(Math.max(1, rows.length)) +
+    '<span class="lt" title="Texto de cada clip">T</span><span class="lt" title="Sticker de cada clip">★</span><span class="lv" title="Vídeo">🎬</span><span class="la" title="Voz">🎙</span><span class="la" title="Música">♪</span>';
+  if (!rows.length) { const ln = document.createElement('div'); ln.className = 'lane atrack tt'; ln.innerHTML = '<span class="empty">Textos y stickers sueltos: pulsa uno en «Texto» o «Stickers»</span>'; inner.appendChild(ln); }
+  rows.forEach(row => { const ln = document.createElement('div'); ln.className = 'lane atrack tt'; row.forEach(L => ln.appendChild(layerBlock(L))); inner.appendChild(ln); });
 // pistas de texto y de stickers (cada texto e icono va con su clip)
 [['txt', c => plainText(c.caption), c => 'T  ' + plainText(c.caption), 'Texto: elige un clip y escribe en «Texto»'],
  ['stk', c => { const ic = c.icon == null || c.icon === 'auto' ? autoIcon(c.caption) : c.icon; return ic || c.chip; },
@@ -1854,10 +2039,12 @@ function splitAtPlayhead() {
   c.dur = cut; clips.splice(i + 1, 0, c2); selectedId = c2.id; afterChange(); toast('Clip dividido en dos.');
 }
 function duplicateSel() {
+  if (selLayer()) return duplicateLayer();
   const i = clips.findIndex(c => c.id === selectedId); if (i < 0) return toast('Elige primero un clip.');
   pushUndo(); const c2 = cloneClip(clips[i], { vbuf: null }); clips.splice(i + 1, 0, c2); selectedId = c2.id; afterChange(); toast('Clip duplicado.');
 }
 function deleteSel() {
+  if (selLayer()) return deleteLayer();
   const i = clips.findIndex(c => c.id === selectedId); if (i < 0) return toast('Elige primero un clip.');
   pushUndo(); const [c] = clips.splice(i, 1); if (c.type === 'video') c.el.pause();
   selectedId = clips[Math.min(i, clips.length - 1)]?.id ?? null; afterChange(); select(selectedId);
@@ -1875,9 +2062,15 @@ function afterChange() {
 }
 
 /* ---------- Clip seleccionado ---------- */
-function select(id) { selectedId = id; fillClipForm(); document.querySelectorAll('.blk').forEach(b => b.classList.toggle('sel', +b.dataset.id === id)); }
+function select(id) {
+  selectedId = id; selLayerId = null; fillClipForm(); positionLayerBox();
+  document.querySelectorAll('.blk').forEach(b => b.classList.toggle('sel', +b.dataset.id === id));
+  document.querySelectorAll('.aclip.lay').forEach(b => b.classList.remove('sel'));
+}
 const selClip = () => clips.find(c => c.id === selectedId);
 function fillClipForm() {
+  const L = selLayer(); $('layerForm').hidden = !L; $('rightTabs').hidden = !!L;
+  if (L) { $('clipForm').hidden = true; $('clipEmpty').hidden = true; fillLayerForm(); return; }
   const c = selClip(); $('clipForm').hidden = !c; $('clipEmpty').hidden = !!c; if (!c) return;
   $('clipCaption').value = c.caption; $('clipVoz').value = c.voz || '';
   $('clipIcon').value = c.icon == null ? 'auto' : c.icon; $('clipChip').value = c.chip || '';
@@ -2028,6 +2221,10 @@ if (data.whoosh) { // golpe de aire (ruido filtrado que barre de grave a agudo) 
 }
 const vg = oc.createGain(); vg.gain.value = +$('voiceVol').value; vg.connect(oc.destination);
   for (const v of wins) { const s = oc.createBufferSource(); s.buffer = v.buf; s.connect(vg); s.start(v.start); }
+  { // efectos de sonido de la biblioteca (Mixkit)
+    await ensureSfx(); const sv = +$('sfxVol').value;
+    for (const e of sfxList()) { const b = sfxBufs.get(e.name); if (!b) continue; const s = oc.createBufferSource(), g = oc.createGain(); s.buffer = b; g.gain.value = e.gain * sv; s.connect(g); g.connect(oc.destination); s.start(e.at); }
+  }
   for (const s of segs) {
     const c = s.clip; if (!c || c.type !== 'video' || !c.sound) continue;
     try {
@@ -2171,8 +2368,9 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Escape') { e.preventDefault(); prCancel(); }
     return;
   }
+  if ((e.metaKey || e.ctrlKey) && e.code === 'KeyS') { e.preventDefault(); saveProject(true); return; }
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-  if (typing || $('resultDlg').open) return;
+  if (typing || $('resultDlg').open || $('projDlg').open) return;
   if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') { e.preventDefault(); undo(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); playing ? pause() : play(); }
@@ -2275,18 +2473,22 @@ function iconTile(name, label) {
   else { g.strokeStyle = '#80848F'; g.lineWidth = 3; g.beginPath(); g.arc(34, 34, 26, 0, Math.PI * 2); g.moveTo(16, 52); g.lineTo(52, 16); g.stroke(); }
   t.appendChild(c2); t.insertAdjacentHTML('beforeend', `<span>${label}</span>`); return t;
 }
+// Stickers sueltos: cada uno se pone donde está la raya roja y se mueve con el ratón (el sticker de cada clip sigue a la derecha, en «Texto»).
+const EMOJIS = ['🏠', '🏡', '🔑', '📍', '💰', '💶', '📈', '🔥', '⭐', '❤️', '👍', '👉', '👇', '👀', '😱', '😍', '😂', '🙌', '🤝', '🎉', '✅', '❌', '⚠️', '💡', '📞', '📸', '🛏️', '🛁', '☀️', '🌊', '🚗', '⏰', '🏆', '💪', '🎁', '✨'];
 function renderStickers() {
-  const g = $('stickerGrid'); g.innerHTML = ''; const c = selClip();
-  const cur = c ? (c.icon == null || c.icon === 'auto' ? 'auto' : c.icon) : null;
-  [['auto', 'Automático'], ['', 'Ninguno'], ...Object.entries(ICON_NAMES)].forEach(([k, v]) => {
-    const t = k === 'auto' ? iconTile('brillo', v) : iconTile(k, v); if (cur === k) t.classList.add('on');
-    t.onclick = () => { const s = selClip(); if (!s) return toast('Elige primero un clip en la línea de tiempo.'); pushUndo(); s.icon = k; afterChange(); renderStickers(); };
-    g.appendChild(t);
+  const eg = $('emojiGrid');
+  if (!eg.childElementCount) EMOJIS.forEach(em => {
+    const b = document.createElement('button'); b.className = 'etile'; b.textContent = em; b.title = 'Añadir este sticker';
+    b.onclick = () => addLayer({ kind: 'sticker', emoji: em, size: 200, y: H * 0.3, anim: 'pop', dur: 2.5 }); eg.appendChild(b);
+  });
+  const g = $('stickerGrid');
+  if (!g.childElementCount) Object.entries(ICON_NAMES).forEach(([k, v]) => {
+    const tile = iconTile(k, v); tile.onclick = () => addLayer({ kind: 'sticker', icon: k, size: 170, color: '#FFFFFF', y: H * 0.3, anim: 'pop', dur: 2.5 }); g.appendChild(tile);
   });
 }
 /* Efectos y filtros de color del clip elegido. */
-const FX = { auto: 'Automático', ninguno: 'Ninguno', lluvia: 'Lluvia', destellos: 'Destellos', flash: 'Flash al entrar' };
-const FILTERS = { ninguno: ['Original', ''], bn: ['Blanco y negro', 'grayscale(1) contrast(1.08)'], calido: ['Cálido', 'sepia(0.28) saturate(1.25) brightness(1.03)'], frio: ['Frío', 'saturate(1.1) hue-rotate(-12deg) brightness(1.04)'], vivo: ['Vivo', 'saturate(1.45) contrast(1.08)'], cine: ['Cine', 'contrast(1.15) saturate(0.85) brightness(0.95)'] };
+const FX = { auto: 'Automático', ninguno: 'Ninguno', lluvia: 'Lluvia', destellos: 'Destellos', flash: 'Flash al entrar', boceto: 'Boceto de luz' };
+const FILTERS = { ninguno: ['Original', ''], luminoso: ['Luminoso', 'brightness(1.08) contrast(1.04) saturate(1.1) sepia(0.1)'], bn: ['Blanco y negro', 'grayscale(1) contrast(1.08)'], calido: ['Cálido', 'sepia(0.28) saturate(1.25) brightness(1.03)'], frio: ['Frío', 'saturate(1.1) hue-rotate(-12deg) brightness(1.04)'], vivo: ['Vivo', 'saturate(1.45) contrast(1.08)'], cine: ['Cine', 'contrast(1.15) saturate(0.85) brightness(0.95)'] };
 const clipFilter = c => (CAN_FILTER && c.filtro && FILTERS[c.filtro] && FILTERS[c.filtro][1]) || 'none';
 function textTile(label, on, onclick, swatch) {
   const t = document.createElement('div'); t.className = 'tile' + (on ? ' on' : '');
@@ -2297,7 +2499,7 @@ function renderFx() {
   g.insertAdjacentHTML('beforeend', '<h2 style="grid-column:1/-1;margin:4px 0 0">Efectos</h2>');
   Object.entries(FX).forEach(([k, v]) => g.appendChild(textTile(v, c && (c.efecto || 'auto') === k, () => {
     const s = selClip(); if (!s) return toast('Elige primero un clip en la línea de tiempo.'); pushUndo(); s.efecto = k; afterChange(); renderFx();
-  }, `<i style="font-style:normal;font-size:20px">${{ auto: '✦', ninguno: '⊘', lluvia: '☂', destellos: '✧', flash: '⚡' }[k]}</i>`)));
+  }, `<i style="font-style:normal;font-size:20px">${{ auto: '✦', ninguno: '⊘', lluvia: '☂', destellos: '✧', flash: '⚡', boceto: '✎' }[k]}</i>`)));
   g.insertAdjacentHTML('beforeend', '<h2 style="grid-column:1/-1;margin:10px 0 0">Filtros de color</h2>');
   Object.entries(FILTERS).forEach(([k, [v, f]]) => g.appendChild(textTile(v, c && (c.filtro || 'ninguno') === k, () => {
     const s = selClip(); if (!s) return toast('Elige primero un clip en la línea de tiempo.'); pushUndo(); s.filtro = k; s._thumbKey = null; afterChange(); renderFx();
@@ -2311,6 +2513,444 @@ function renderTrans() {
 // Al elegir otro clip se actualizan también los paneles de stickers y efectos.
 const _select = select;
 select = id => { _select(id); renderStickers(); renderFx(); };
+
+/* ---------- Capas: textos y stickers sueltos, como en CapCut ----------
+   Cada capa tiene su posición en el vídeo (x, y en píxeles de 1080×1920), su tamaño y su tiempo (start, dur).
+   Se dibujan encima de todo en render(), así que salen también al exportar. */
+const LFONTS = {
+  anton: { fam: 'Anton', w: '400', lh: 1.08, name: 'Anton (la de tus reels)' },
+  montserrat: { fam: 'Montserrat', w: '900', lh: 1.15, name: 'Montserrat gruesa' },
+  inter: { fam: 'Inter', w: '600', lh: 1.22, name: 'Inter (sencilla)' },
+  playfair: { fam: "'Playfair Display'", w: 'italic 700', lh: 1.15, name: 'Playfair (elegante)' },
+};
+const LSTYLES = { borde: 'Borde negro', sombra: 'Sombra', negra: 'Caja negra', blanca: 'Caja blanca', amarilla: 'Caja amarilla', roja: 'Caja roja', nada: 'Sin nada' };
+const LBG = { negra: 'rgba(0,0,0,.78)', blanca: '#FFFFFF', amarilla: '#FFD43B', roja: '#E5322D' };
+const LANIMS = { ninguna: 'Ninguna', aparecer: 'Aparecer', pop: 'Saltar (pop)', subir: 'Subir', zoom: 'Acercar', escribir: 'Máquina de escribir' };
+const LCOLORS = ['#FFFFFF', '#111111', '#FFD43B', '#E5322D', '#2F80FF', '#34C759', '#FF8A00', '#C86BFF'];
+const TEXT_PRESETS = [
+  { name: 'Título', p: { text: 'TU TÍTULO', font: 'anton', size: 130, color: '#FFFFFF', estilo: 'borde', anim: 'pop' } },
+  { name: 'Gancho', p: { text: '¿SABÍAS *ESTO*?', font: 'anton', size: 118, color: '#FFFFFF', estilo: 'borde', anim: 'subir', y: H * 0.2 } },
+  { name: 'Etiqueta', p: { text: 'EN VENTA', font: 'montserrat', size: 64, color: '#111111', estilo: 'amarilla', anim: 'aparecer', y: H * 0.16 } },
+  { name: 'Precio', p: { text: '185.000 €', font: 'anton', size: 140, color: '#FFFFFF', estilo: 'roja', anim: 'pop', y: H * 0.7 } },
+  { name: 'Subtítulo', p: { text: 'Escribe aquí tu frase', font: 'inter', size: 58, color: '#FFFFFF', estilo: 'negra', anim: 'aparecer', y: H * 0.78 } },
+  { name: 'Elegante', p: { text: 'Tu nuevo hogar', font: 'playfair', size: 100, color: '#FFFFFF', estilo: 'sombra', anim: 'aparecer' } },
+  { name: 'Máquina de escribir', p: { text: 'Esto es lo que pasó…', font: 'montserrat', size: 68, color: '#FFFFFF', estilo: 'negra', anim: 'escribir' } },
+  { name: 'Texto normal', p: { text: 'Tu texto', font: 'montserrat', size: 80, color: '#FFFFFF', estilo: 'borde', anim: 'ninguna' } },
+];
+const selLayer = () => layers.find(l => l.id === selLayerId);
+
+function layerTokens(line) {
+  const out = [];
+  line.split(/(\*[^*]+\*)/).forEach(part => {
+    if (!part) return;
+    const hi = part.length > 2 && part[0] === '*' && part[part.length - 1] === '*';
+    (hi ? part.slice(1, -1) : part).split(/(\s+)/).forEach(w => { if (w) out.push({ w, hi }); });
+  });
+  return out;
+}
+// Reparte el texto en líneas que quepan (88 % del ancho) y calcula el tamaño de la caja.
+function layoutLayer(ctx, L) {
+  const f = LFONTS[L.font] || LFONTS.anton, size = L.size, sp = s => /^\s+$/.test(s);
+  ctx.font = `${f.w} ${size}px ${f.fam}`;
+  const maxW = W * 0.88, lines = [];
+  String(L.text || '').split('\n').forEach(raw => {
+    let cur = [], cw = 0;
+    const trimEnd = () => { while (cur.length && sp(cur[cur.length - 1].w)) cw -= cur.pop().width; };
+    layerTokens(raw.trim()).forEach(tk => {
+      const w = ctx.measureText(tk.w).width;
+      if (!sp(tk.w) && cw + w > maxW && cur.length) { trimEnd(); lines.push({ toks: cur, w: cw }); cur = []; cw = 0; }
+      if (sp(tk.w) && !cur.length) return;
+      cur.push({ ...tk, width: w }); cw += w;
+    });
+    trimEnd(); lines.push({ toks: cur, w: cw });
+  });
+  const lh = size * f.lh, bg = LBG[L.estilo] || null, padX = bg ? size * 0.32 : 0, padY = bg ? size * 0.14 : 0;
+  const w = Math.max(size * 0.5, ...lines.map(l => l.w)) + padX * 2 + (L.estilo === 'borde' ? size * 0.14 : 0);
+  return { lines, lh, padX, padY, bg, w, h: lines.length * lh + padY * 2, font: ctx.font };
+}
+function drawTextLayer(ctx, L, lay, chars) {
+  const { lines, lh, padX, padY, bg } = lay, size = L.size, col = (L.color || '#FFFFFF').toUpperCase();
+  const hiCol = bg === '#FFD43B' || col === '#FFD43B' ? '#E5322D' : '#FFD43B';
+  const textCol = (bg === '#FFD43B' || bg === '#FFFFFF') && col === '#FFFFFF' ? '#111111' : col;
+  ctx.font = lay.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  const top = -(lines.length * lh) / 2; let left = chars;
+  lines.forEach((ln, i) => {
+    const cy = top + i * lh + lh / 2; let x = -ln.w / 2;
+    if (bg && ln.w > 0 && left > 0) { ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - padX, cy - lh / 2 - padY * 0.5, ln.w + padX * 2, lh + padY, size * 0.16); ctx.fill(); }
+    ln.toks.forEach(tk => {
+      if (left <= 0) return;
+      const s = tk.w.length > left ? tk.w.slice(0, left) : tk.w; left -= tk.w.length;
+      if (L.estilo === 'sombra') { ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = size * 0.22; ctx.shadowOffsetY = size * 0.05; }
+      if (L.estilo === 'borde') { ctx.lineWidth = size * 0.14; ctx.strokeStyle = '#000'; ctx.strokeText(s, x, cy); }
+      ctx.fillStyle = tk.hi ? hiCol : textCol; ctx.fillText(s, x, cy);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      x += tk.width;
+    });
+  });
+}
+function drawStickerLayer(ctx, L) {
+  const s = L.size;
+  if (L.emoji) {
+    ctx.font = `${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(L.emoji, 0, s * 0.05); return;
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(0, 0, s * 0.6, 0, Math.PI * 2); ctx.fill();
+  drawIcon(ctx, L.icon, 0, 0, s * 0.78, L.color || '#FFFFFF', 2.2);
+}
+function drawLayers(ctx, time) {
+  layers.forEach(L => {
+    const local = time - L.start;
+    if (local < 0 || local > L.dur) { L._box = null; return; }
+    const lay = L.kind === 'text' ? layoutLayer(ctx, L) : { w: L.size * 1.25, h: L.size * 1.25 };
+    L._box = { x: L.x - lay.w / 2, y: L.y - lay.h / 2, w: lay.w, h: lay.h };
+    const ain = clamp(local / 0.35), aout = L.dur > 0.8 ? clamp((L.dur - local) / 0.2) : 1;
+    let a = aout, sc = 1, dy = 0, chars = Infinity;
+    switch (L.anim) {
+      case 'aparecer': a *= ain; break;
+      case 'pop': sc = 0.4 + 0.6 * easeOutBack(ain); a *= clamp(ain * 3); break;
+      case 'subir': dy = (1 - easeOut(ain)) * 90; a *= ain; break;
+      case 'zoom': sc = 1.35 - 0.35 * easeOut(ain); a *= ain; break;
+      case 'escribir': chars = Math.floor(local * 24); break;
+    }
+    if (a <= 0.001) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(L.x, L.y + dy);
+    if (L.rot) ctx.rotate(L.rot * Math.PI / 180);
+    if (sc !== 1) ctx.scale(sc, sc);
+    if (L.kind === 'text') drawTextLayer(ctx, L, lay, chars); else drawStickerLayer(ctx, L);
+    ctx.restore();
+  });
+}
+// Recuadro blanco encima del vídeo con la capa elegida (no se dibuja en el lienzo, así no sale al exportar).
+function positionLayerBox() {
+  const box = $('layerBox'), L = selLayer();
+  if (!box) return;
+  if (!L || !L._box || playing) { box.hidden = true; return; }
+  const k = cv.clientWidth / W, b = L._box;
+  box.hidden = false;
+  Object.assign(box.style, { left: (cv.offsetLeft + b.x * k) + 'px', top: (cv.offsetTop + b.y * k) + 'px', width: Math.max(16, b.w * k) + 'px', height: Math.max(16, b.h * k) + 'px', transform: L.rot ? `rotate(${L.rot}deg)` : '' });
+  const g = $('layerGuide'); Object.assign(g.style, { left: (cv.offsetLeft + cv.clientWidth / 2 - 1) + 'px', top: cv.offsetTop + 'px', height: cv.clientHeight + 'px' });
+}
+function canvasPoint(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function layerAtPoint(px, py) {
+  for (let k = layers.length - 1; k >= 0; k--) {
+    const b = layers[k]._box; if (!b) continue;
+    if (px >= b.x - 24 && px <= b.x + b.w + 24 && py >= b.y - 24 && py <= b.y + b.h + 24) return layers[k];
+  }
+  return null;
+}
+function selectLayer(id) {
+  selLayerId = id; selectedId = null;
+  document.querySelectorAll('.blk').forEach(b => b.classList.remove('sel'));
+  document.querySelectorAll('.aclip.lay').forEach(b => b.classList.toggle('sel', +b.dataset.lid === id));
+  fillClipForm(); positionLayerBox();
+}
+// Mover (arrastrar) o cambiar el tamaño (punto de la esquina) en el vídeo. Se pega al centro, como en CapCut.
+function startLayerDrag(e, L, mode) {
+  e.preventDefault(); e.stopPropagation(); if (playing) pause();
+  const p0 = canvasPoint(e), x0 = L.x, y0 = L.y, s0 = L.size, d0 = Math.max(10, Math.hypot(p0.x - L.x, p0.y - L.y));
+  let pushed = false;
+  const mv = ev => {
+    if (!pushed) { pushUndo(); pushed = true; }
+    const p = canvasPoint(ev);
+    if (mode === 'move') {
+      let nx = x0 + p.x - p0.x; const snap = Math.abs(nx - W / 2) < 26; if (snap) nx = W / 2;
+      L.x = clamp(nx, 0, W); L.y = clamp(y0 + p.y - p0.y, 0, H); $('layerGuide').hidden = !snap;
+    } else L.size = clamp(Math.round(s0 * Math.hypot(p.x - L.x, p.y - L.y) / d0), 16, 600);
+    render();
+  };
+  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); $('layerGuide').hidden = true; if (pushed) fillLayerForm(); };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+}
+cv.addEventListener('pointerdown', e => {
+  if (playing) return;
+  const p = canvasPoint(e), L = layerAtPoint(p.x, p.y);
+  if (!L) { if (selLayerId) { selLayerId = null; fillClipForm(); positionLayerBox(); document.querySelectorAll('.aclip.lay').forEach(b => b.classList.remove('sel')); } return; }
+  selectLayer(L.id); startLayerDrag(e, L, 'move');
+});
+$('layerBox').addEventListener('pointerdown', e => {
+  const L = selLayer(); if (!L || e.target.closest('.lbDel')) return;
+  startLayerDrag(e, L, e.target.closest('.lbScale') ? 'scale' : 'move');
+});
+$('layerBox').querySelector('.lbDel').onclick = e => { e.stopPropagation(); deleteLayer(); };
+$('layerBox').addEventListener('dblclick', () => { const L = selLayer(); if (L && L.kind === 'text') { $('lfText').focus(); $('lfText').select(); } });
+
+// Filas de la línea de tiempo: cada capa va en la primera fila donde no se pisa con otra.
+function layerRows() {
+  const rows = [];
+  [...layers].sort((a, b) => a.start - b.start).forEach(L => {
+    const r = rows.find(row => row.every(o => o.start + o.dur <= L.start + 0.001 || L.start + L.dur <= o.start + 0.001));
+    if (r) r.push(L); else rows.push([L]);
+  });
+  return rows;
+}
+function layerLabel(L) { return L.kind === 'text' ? 'T  ' + plainText(L.text || '').replace(/\n/g, ' ') : (L.emoji || '★') + '  Sticker' + (L.icon ? ' · ' + (ICON_NAMES[L.icon] || '') : ''); }
+function layerBlock(L) {
+  const a = document.createElement('div'); a.className = 'aclip lay ' + (L.kind === 'text' ? 'txt' : 'stk') + (L.id === selLayerId ? ' sel' : '');
+  a.dataset.lid = L.id; a.style.left = L.start * PPS + 'px'; a.style.width = Math.max(10, L.dur * PPS - 2) + 'px';
+  a.innerHTML = `<i class="lh" title="Arrastra para cambiar cuándo empieza"></i><span>${escapeHtml(layerLabel(L))}</span><i class="rh" title="Arrastra para cambiar cuánto dura"></i>`;
+  a.addEventListener('pointerdown', e => startLayerTime(e, L, a, e.target.classList.contains('lh') ? 'l' : e.target.classList.contains('rh') ? 'r' : 'm'));
+  return a;
+}
+// Arrastrar el bloque (cambia cuándo sale) o sus bordes (cambia cuánto dura). Se pega a la raya roja y a los cortes.
+function startLayerTime(e, L, a, mode) {
+  e.preventDefault(); e.stopPropagation(); if (playing) pause();
+  selectLayer(L.id);
+  const x0 = e.clientX, s0 = L.start, d0 = L.dur, snaps = [t, ...segs.map(s => s.start), total];
+  const snap = v => { for (const s of snaps) if (Math.abs(v - s) * PPS < 8) return s; return v; };
+  let moved = false;
+  const mv = ev => {
+    if (!moved && Math.abs(ev.clientX - x0) < 3) return;
+    if (!moved) { pushUndo(); moved = true; }
+    const dx = (ev.clientX - x0) / PPS;
+    if (mode === 'm') L.start = clamp(snap(s0 + dx), 0, Math.max(0, total - 0.3));
+    else if (mode === 'r') L.dur = clamp(snap(s0 + d0 + dx) - s0, 0.3, Math.max(0.3, total - s0));
+    else { const ns = clamp(snap(s0 + dx), 0, s0 + d0 - 0.3); L.dur = s0 + d0 - ns; L.start = ns; }
+    a.style.left = L.start * PPS + 'px'; a.style.width = Math.max(10, L.dur * PPS - 2) + 'px';
+    fillLayerForm(); if (!playing) render();
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+    if (!moved || t < L.start || t > L.start + L.dur) setTime(clamp(L.start + Math.min(0.5, L.dur / 2), 0, total));
+    renderTimeline();
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+}
+
+function addLayer(props) {
+  if (!clips.length) return toast('Primero añade fotos o vídeos.');
+  if (playing) pause();
+  pushUndo();
+  const start = clamp(t >= total - 0.3 ? 0 : t, 0, Math.max(0, total - 0.5));
+  const L = { id: nextLayerId++, kind: 'text', text: 'Tu texto', font: 'anton', size: 110, color: '#FFFFFF', estilo: 'borde', anim: 'pop', rot: 0,
+    x: W / 2, y: H * 0.42, start, dur: Math.min(3, Math.max(0.5, total - start)), ...props };
+  layers.push(L); selLayerId = L.id; selectedId = null;
+  renderTimeline(); setTime(clamp(start + 0.4, 0, total)); fillClipForm();
+  if (L.kind === 'text') setTimeout(() => { const ta = $('lfText'); ta.focus(); ta.select(); }, 60);
+  toast(L.kind === 'text' ? 'Texto añadido. Escríbelo a la derecha y muévelo en el vídeo.' : 'Sticker añadido. Muévelo en el vídeo.');
+  return L;
+}
+function deleteLayer() {
+  const i = layers.findIndex(l => l.id === selLayerId); if (i < 0) return;
+  pushUndo(); layers.splice(i, 1); selLayerId = null; renderTimeline(); render(); fillClipForm(); toast('Quitado.');
+}
+function duplicateLayer() {
+  const L = selLayer(); if (!L) return;
+  pushUndo(); const L2 = { ...L, id: nextLayerId++, x: clamp(L.x + 40, 0, W), y: clamp(L.y + 60, 0, H), _box: null };
+  layers.push(L2); selLayerId = L2.id; renderTimeline(); render(); fillClipForm(); toast('Duplicado.');
+}
+function fillLayerForm() {
+  const L = selLayer(); if (!L) return; const isT = L.kind === 'text';
+  $('lfTitle').textContent = isT ? 'Texto' : 'Sticker';
+  ['lfTextRow', 'lfFontRow', 'lfStyleRow'].forEach(id => $(id).hidden = !isT);
+  $('lfColorRow').hidden = !isT && !!L.emoji;
+  if (document.activeElement !== $('lfText')) $('lfText').value = L.text || '';
+  $('lfFont').value = L.font || 'anton'; $('lfSize').value = L.size; $('lfStyle').value = L.estilo || 'borde'; $('lfAnim').value = L.anim || 'ninguna';
+  $('lfStart').max = Math.max(0, total - 0.3); $('lfStart').value = L.start; $('lfStartVal').textContent = L.start.toFixed(1).replace('.', ',') + ' s';
+  $('lfDur').max = Math.max(0.3, Math.min(30, total - L.start)); $('lfDur').value = L.dur; $('lfDurVal').textContent = L.dur.toFixed(1).replace('.', ',') + ' s';
+  $('lfRot').value = L.rot || 0; $('lfRotVal').textContent = (L.rot || 0) + '°';
+  $('lfColors').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === (L.color || '').toUpperCase()));
+}
+// Controles del panel derecho
+$('lfFont').innerHTML = Object.entries(LFONTS).map(([k, f]) => `<option value="${k}">${f.name}</option>`).join('');
+$('lfStyle').innerHTML = Object.entries(LSTYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('lfAnim').innerHTML = Object.entries(LANIMS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('lfColors').innerHTML = LCOLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="Color ${c}"></button>`).join('');
+['lfText', 'lfFont', 'lfSize', 'lfStyle', 'lfAnim', 'lfStart', 'lfDur', 'lfRot'].forEach(id => $(id).addEventListener('focus', () => { if (selLayer()) pushUndo(); }));
+const onLayer = fn => e => { const L = selLayer(); if (!L) return; fn(L, e.target.value); if (!playing) render(); };
+$('lfText').oninput = onLayer((L, v) => { L.text = v; const b = document.querySelector(`.aclip.lay[data-lid="${L.id}"] span`); if (b) b.textContent = layerLabel(L); });
+$('lfFont').onchange = onLayer((L, v) => { L.font = v; });
+$('lfSize').oninput = onLayer((L, v) => { L.size = +v; });
+$('lfStyle').onchange = onLayer((L, v) => { L.estilo = v; });
+$('lfAnim').onchange = onLayer((L, v) => { L.anim = v; setTime(L.start + 0.02); setTimeout(() => { if (!playing) play(); setTimeout(() => { if (playing && t > L.start + 1.4) pause(); }, 1500); }, 30); });
+$('lfStart').oninput = onLayer((L, v) => { L.start = +v; L.dur = Math.min(L.dur, Math.max(0.3, total - L.start)); fillLayerForm(); setTime(clamp(L.start + 0.4, 0, total)); });
+$('lfDur').oninput = onLayer((L, v) => { L.dur = +v; fillLayerForm(); });
+$('lfRot').oninput = onLayer((L, v) => { L.rot = +v; $('lfRotVal').textContent = v + '°'; });
+['lfStart', 'lfDur'].forEach(id => $(id).addEventListener('change', () => renderTimeline()));
+$('lfColors').onclick = e => { const b = e.target.closest('button'); const L = selLayer(); if (!b || !L) return; pushUndo(); L.color = b.dataset.c; fillLayerForm(); render(); };
+$('lfCenter').onclick = () => { const L = selLayer(); if (!L) return; pushUndo(); L.x = W / 2; render(); };
+$('lfDup').onclick = duplicateLayer;
+$('lfDel').onclick = deleteLayer;
+// Estilos de texto del panel izquierdo (como las plantillas de texto de CapCut)
+function renderTextPresets() {
+  const g = $('textPresets'); g.innerHTML = '';
+  TEXT_PRESETS.forEach(pr => {
+    const p = pr.p, f = LFONTS[p.font], bg = LBG[p.estilo];
+    const fg = bg && (bg === '#FFD43B' || bg === '#FFFFFF') && p.color === '#FFFFFF' ? '#111111' : p.color;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ptile';
+    b.innerHTML = `<span style="font:${f.w} 18px ${f.fam};color:${fg};${bg ? `background:${bg};padding:2px 7px;border-radius:4px;` : ''}${p.estilo === 'borde' ? '-webkit-text-stroke:4px #000;paint-order:stroke fill;' : ''}${p.estilo === 'sombra' ? 'text-shadow:0 2px 6px rgba(0,0,0,.9);' : ''}white-space:nowrap">${escapeHtml(plainText(p.text).slice(0, 16))}</span><small>${pr.name}</small>`;
+    b.onclick = () => addLayer({ kind: 'text', ...p });
+    g.appendChild(b);
+  });
+}
+renderTextPresets();
+
+/* ---------- Proyectos: guardar y abrir, como los borradores de CapCut ----------
+   Todo va a IndexedDB de este navegador: «proyectos» guarda el montaje (JSON) y «archivos» las fotos, vídeos, voces y música (Blobs).
+   Cada archivo se guarda una sola vez y los proyectos solo lo nombran por su clave. */
+let projId = null, projName = '', projSaving = false, projAgain = false, projSig = '';
+const PDB = { db: null };
+function pdb() {
+  if (PDB.db) return Promise.resolve(PDB.db);
+  return new Promise((res, rej) => { const r = indexedDB.open('editor-reels', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('proyectos', { keyPath: 'id' }); d.createObjectStore('archivos'); }; r.onsuccess = () => res(PDB.db = r.result); r.onerror = () => rej(r.error); });
+}
+function idb(store, mode, fn) {
+  return pdb().then(d => new Promise((res, rej) => {
+    const tx = d.transaction(store, mode), req = fn(tx.objectStore(store)); let out;
+    if (req) req.onsuccess = () => { out = req.result; };
+    tx.oncomplete = () => res(out); tx.onerror = tx.onabort = () => rej(tx.error || new Error('No hay sitio para guardar'));
+  }));
+}
+const idbGet = (st, k) => idb(st, 'readonly', o => o.get(k));
+const idbPut = (st, v, k) => idb(st, 'readwrite', o => k === undefined ? o.put(v) : o.put(v, k));
+const idbDel = (st, k) => idb(st, 'readwrite', o => o.delete(k));
+const idbAll = st => idb(st, 'readonly', o => o.getAll());
+const idbKeys = st => idb(st, 'readonly', o => o.getAllKeys());
+function setSaveState(txt) { $('saveState').textContent = txt; }
+// Voz (AudioBuffer) → WAV de 16 bits
+function wavBlob(buf) {
+  const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate, dv = new DataView(new ArrayBuffer(44 + len * ch * 2));
+  const str = (o, x) => [...x].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); dv.setUint32(4, 36 + len * ch * 2, true); str(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+  const d = []; for (let c = 0; c < ch; c++) d.push(buf.getChannelData(c));
+  for (let i = 0, o = 44; i < len; i++) for (let c = 0; c < ch; c++, o += 2) dv.setInt16(o, clamp(d[c][i], -1, 1) * 32767, true);
+  return new Blob([dv], { type: 'audio/wav' });
+}
+const CLIP_SKIP = new Set(['el', 'url', 'thumb', '_thumb', '_thumbKey', '_rect', 'gain', 'vbuf', 'vbuf0', '_vfast', '_abuf', 'idx', '_key']);
+function projSignature() {
+  return JSON.stringify([clips.map(c => [c.id, c.dur, c.trim, c.caption, c.fx, c.fy, c.zoom, c.motion, c.fit, c.efecto, c.filtro, c.speed, c.icon, c.chip, c.sound, c.vbuf ? c.vbuf.length : 0]),
+    layers.map(l => { const o = { ...l }; delete o._box; return o; }), data, styleKey, transMode, musicName, projName, $('musicVol').value, $('voiceVol').value, outroVoice ? outroVoice.buf.length : 0]);
+}
+async function saveProject(manual) {
+  if (!clips.length) { if (manual) toast('Todavía no hay nada que guardar: añade fotos o vídeos.'); return; }
+  if (projSaving) { projAgain = true; return; }
+  projSaving = true; setSaveState('Guardando…');
+  try {
+    if (navigator.storage && navigator.storage.persist && !saveProject.asked) { saveProject.asked = true; navigator.storage.persist().catch(() => {}); }
+    const haveKeys = new Set(await idbKeys('archivos')), all = [...library, ...clips];
+    const keyOf = async it => { // foto o vídeo: se guarda una vez
+      if (it._key && haveKeys.has(it._key)) return it._key;
+      const b = await (await fetch(it.url)).blob(), key = 'f-' + (it.name || 'archivo') + '-' + b.size;
+      if (!haveKeys.has(key)) { await idbPut('archivos', { blob: b, name: it.name, type: it.type }, key); haveKeys.add(key); }
+      all.forEach(x => { if (x.url === it.url) x._key = key; }); return key;
+    };
+    const voiceKey = async buf => {
+      if (!buf) return null;
+      if (buf._key && haveKeys.has(buf._key)) return buf._key;
+      const key = 'v-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      await idbPut('archivos', { blob: wavBlob(buf), name: key + '.wav', type: 'voz' }, key); haveKeys.add(key); buf._key = key; return key;
+    };
+    const lib = []; for (const m of library) if (m.url) lib.push({ key: await keyOf(m), name: m.name, type: m.type });
+    const cl = [];
+    for (const c of clips) {
+      const o = {}; for (const [k, v] of Object.entries(c)) if (!CLIP_SKIP.has(k)) o[k] = v;
+      const j = JSON.parse(JSON.stringify(o)); j.media = c.url ? await keyOf(c) : null; j.voice = await voiceKey(c.vbuf);
+      if (j.media && !lib.some(x => x.key === j.media)) lib.push({ key: j.media, name: c.name, type: c.type });
+      cl.push(j);
+    }
+    let music = null;
+    if (musicEl && musicEl.src) {
+      if (!musicEl._key || !haveKeys.has(musicEl._key)) {
+        const b = await (await fetch(musicEl.src)).blob(), key = 'm-' + musicName + '-' + b.size;
+        if (!haveKeys.has(key)) await idbPut('archivos', { blob: b, name: musicName, type: 'musica' }, key);
+        musicEl._key = key;
+      }
+      music = { key: musicEl._key, name: musicName };
+    }
+    const outro = outroVoice ? { voice: await voiceKey(outroVoice.buf), text: outroVoice.text } : null;
+    const tc = document.createElement('canvas'); tc.width = 108; tc.height = 192; tc.getContext('2d').drawImage(cv, 0, 0, 108, 192);
+    if (!projId) projId = 'p-' + Date.now().toString(36);
+    if (!projName) { projName = 'Proyecto del ' + new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }); $('projName').value = projName; }
+    await idbPut('proyectos', {
+      id: projId, name: projName, date: Date.now(), total, n: clips.length, thumb: tc.toDataURL('image/jpeg', 0.7),
+      clips: cl, library: lib, layers: layers.map(l => { const o = { ...l }; delete o._box; return o; }),
+      data: JSON.parse(JSON.stringify(data)), styleKey, transMode, music, outro, musicVol: +$('musicVol').value, voiceVol: +$('voiceVol').value,
+    });
+    try { localStorage.setItem('reels-proyecto-actual', projId); } catch (e) {}
+    projSig = projSignature();
+    setSaveState('Guardado a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+    if (manual) toast(`Guardado: «${projName}». Lo tienes en «Proyectos».`);
+  } catch (e) { setSaveState('No se ha podido guardar'); if (manual) toast('No se ha podido guardar: ' + e.message); }
+  projSaving = false;
+  if (projAgain) { projAgain = false; setTimeout(() => saveProject(false), 400); }
+}
+// Guardado automático: cada 8 s, si algo ha cambiado (y sin cortar la reproducción ni la exportación)
+setInterval(() => { if (!clips.length || playing || projSaving || $('recBar') && !$('recBar').hidden) return; if (projSignature() !== projSig) saveProject(false); }, 8000);
+
+function clearEditor() {
+  if (playing) pause();
+  clips.forEach(c => { if (c.type === 'video' && c.el) c.el.pause(); });
+  clips = []; library.length = 0; layers = []; selectedId = null; selLayerId = null; undoStack.length = 0; outroVoice = null;
+  if (musicEl) { musicEl.pause(); musicEl.removeAttribute('src'); musicEl.load(); musicEl._key = null; }
+  musicBuf = null; musicName = ''; $('musicName').textContent = 'Sin música'; t = 0;
+}
+async function openProject(id) {
+  const p = await idbGet('proyectos', id); if (!p) return toast('No encuentro ese proyecto.');
+  if (clips.length && projSignature() !== projSig) await saveProject(false); // lo que tenías abierto se queda guardado
+  setSaveState('Abriendo…'); clearEditor(); ensureAudio();
+  const byKey = new Map();
+  for (const m of p.library) {
+    const rec = await idbGet('archivos', m.key); if (!rec) continue;
+    const f = new File([rec.blob], m.name || 'archivo', { type: rec.blob.type || (m.type === 'video' ? 'video/mp4' : 'image/jpeg') });
+    try { if (m.type === 'video') await addVideo(f); else await addImage(f); } catch (e) { continue; }
+    const it = library[library.length - 1]; it._key = m.key; byKey.set(m.key, it);
+  }
+  clips = []; // addVideo y addImage también los ponen en el vídeo: el orden bueno es el del proyecto
+  const missing = [];
+  for (const o of p.clips) {
+    const { media, voice, id, ...rest } = o; let c;
+    if (!media) c = { ...rest, id: nextId++, el: null, url: '' };
+    else { const m = byKey.get(media); if (!m) { missing.push(o.name); continue; } c = cloneClip(m, rest); c._key = media; }
+    c.vbuf = null;
+    if (voice) { const rec = await idbGet('archivos', voice); if (rec) { c.vbuf = await actx.decodeAudioData(await rec.blob.arrayBuffer()); c.vbuf._key = voice; } }
+    clips.push(c);
+  }
+  if (p.music) { const rec = await idbGet('archivos', p.music.key); if (rec) { const f = new File([rec.blob], p.music.name || 'musica.wav', { type: rec.blob.type || 'audio/wav' }); f._key = p.music.key; loadMusic(f); } }
+  if (p.outro && p.outro.voice) { const rec = await idbGet('archivos', p.outro.voice); if (rec) { const b = await actx.decodeAudioData(await rec.blob.arrayBuffer()); b._key = p.outro.voice; outroVoice = { buf: b, text: p.outro.text }; } }
+  layers = (p.layers || []).map(l => ({ ...l })); nextLayerId = Math.max(1, ...layers.map(l => l.id + 1));
+  Object.assign(data, { sinFicha: false, sfxCierre: null, ganchoAuto: false }, p.data || {}); if (STYLES[p.styleKey]) styleKey = p.styleKey; setTrans(p.transMode || 'zoom');
+  $('musicVol').value = p.musicVol ?? 0.8; $('voiceVol').value = p.voiceVol ?? 1;
+  projId = p.id; projName = p.name; $('projName').value = projName;
+  try { localStorage.setItem('reels-proyecto-actual', projId); } catch (e) {}
+  fillForm(); saveData(); renderStyles(); afterChange(); setTime(0);
+  projSig = projSignature(); setSaveState('Abierto: ' + projName);
+  toast(missing.length ? `Abierto, pero faltan ${missing.length} archivo(s).` : `Abierto: «${projName}».`);
+}
+// Borrar un proyecto y los archivos que ya no usa ningún otro
+async function deleteProject(id) {
+  await idbDel('proyectos', id); if (id === projId) { projId = null; projSig = ''; }
+  const used = new Set(); (await idbAll('proyectos')).forEach(p => { p.library.forEach(m => used.add(m.key)); p.clips.forEach(c => { if (c.media) used.add(c.media); if (c.voice) used.add(c.voice); }); if (p.music) used.add(p.music.key); if (p.outro && p.outro.voice) used.add(p.outro.voice); });
+  for (const k of await idbKeys('archivos')) if (!used.has(k)) await idbDel('archivos', k);
+}
+async function renderProjects() {
+  const list = (await idbAll('proyectos')).sort((a, b) => b.date - a.date), box = $('projList');
+  box.innerHTML = list.length ? '' : '<p class="muted">Todavía no hay proyectos guardados.</p>';
+  list.forEach(p => {
+    const row = document.createElement('div'); row.className = 'projRow' + (p.id === projId ? ' cur' : '');
+    const when = new Date(p.date).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `<img alt=""><div class="pi"><b></b><span class="muted">${when} · ${fmt(p.total || 0)} · ${p.n} clips${p.id === projId ? ' · abierto ahora' : ''}</span></div><button class="pOpen primary">Abrir</button><button class="pDel">Borrar</button>`;
+    row.querySelector('img').src = p.thumb || ''; row.querySelector('b').textContent = p.name;
+    row.querySelector('.pOpen').onclick = async () => { $('projDlg').close(); await openProject(p.id); };
+    const del = row.querySelector('.pDel');
+    del.onclick = async () => {
+      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = '¿Seguro? Pulsa otra vez'; del.classList.add('danger'); setTimeout(() => { delete del.dataset.sure; del.textContent = 'Borrar'; del.classList.remove('danger'); }, 3500); return; }
+      await deleteProject(p.id); renderProjects(); toast('Proyecto borrado.');
+    };
+    box.appendChild(row);
+  });
+}
+$('btnSave').onclick = () => saveProject(true);
+$('btnProjects').onclick = async () => { $('projName').value = projName; await renderProjects(); $('projDlg').showModal(); };
+$('projClose').onclick = () => $('projDlg').close();
+$('projSaveNow').onclick = async () => { await saveProject(true); renderProjects(); };
+$('projName').oninput = e => { projName = e.target.value.trim(); };
+$('projName').onchange = () => { if (clips.length) saveProject(false).then(renderProjects); };
+$('projNew').onclick = async () => {
+  if (clips.length && projSignature() !== projSig) await saveProject(false);
+  clearEditor(); projId = null; projName = ''; projSig = ''; $('projName').value = '';
+  try { localStorage.removeItem('reels-proyecto-actual'); } catch (e) {}
+  afterChange(); $('projDlg').close(); setSaveState(''); toast('Proyecto nuevo. El anterior está guardado en «Proyectos».');
+};
 
 /* ---------- Subtítulos automáticos (Whisper de OpenAI, versión abierta, dentro del navegador) ---------- */
 let asrPipe = null, asrModelId = '';
@@ -2364,10 +3004,237 @@ async function autoSubtitles() {
   finally { btn.disabled = false; }
 }
 $('btnSubs').onclick = autoSubtitles;
+
+/* ---------- «Montar solo» (02-12) ----------
+   El editor monta el reel con tus fotos y con la biblioteca libre (biblioteca/biblioteca.json):
+   vídeos de Pexels y música y efectos de Mixkit, todo con licencia para redes y anuncios.
+   Cada frase va sobre 1-4 planos seguidos (un «grupo»). El primero de cada grupo (la «cabeza») lleva la frase
+   para la voz; los demás solo su trozo de subtítulo. Al grabar la voz, el grupo dura lo que tu frase y sus planos
+   se reparten ese tiempo según el texto de cada uno (fitGroups). */
+let BIB = null; const bibCache = new Map(), sfxBufs = new Map(); let sfxNodes = [], sfxBus = null, autoTipo = 'piso', autoMus = 'auto', autoVez = 0;
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\*/g, '');
+// Una etiqueta vale si una palabra de la frase empieza por ella («cocin» → cocina); las cortas («mar», «sol»), solo la palabra entera.
+const tagRes = new Map();
+function tagRe(e) {
+  if (tagRes.has(e)) return tagRes.get(e);
+  const x = norm(e), q = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const r = !/[a-z]/.test(x) ? { test: s => s.includes(x) } : new RegExp('(^|[^a-z0-9])' + q + (x.length <= 3 ? '([^a-z0-9]|$)' : ''));
+  tagRes.set(e, r); return r;
+}
+async function loadBiblioteca() {
+  if (BIB) return BIB;
+  const r = await fetch('biblioteca/biblioteca.json', { cache: 'no-store' }).catch(() => null);
+  if (!r || !r.ok) throw new Error('No encuentro la biblioteca. «Montar solo» funciona abriendo el editor en el Mac de Sergio.');
+  return (BIB = await r.json());
+}
+// Frases de un piso, sacadas de la pestaña Inmueble
+function frasesPiso() {
+  const tipo = (data.tipo || 'piso').toLowerCase(), zona = (data.zona || '').trim(), alq = /alquil/i.test(data.op || ''), f = [];
+  f.push(zona ? `¿Buscas *${tipo}* en *${zona}*?` : `Mira este *${tipo}*`);
+  const hab = parseInt(data.hab) || 0, ban = parseInt(data.ban) || 0;
+  if (hab || ban) f.push([hab && `*${hab} ${hab === 1 ? 'habitación' : 'habitaciones'}*`, ban && `*${ban} ${ban === 1 ? 'baño' : 'baños'}*`].filter(Boolean).join(' y '));
+  if (data.m2) f.push(`*${String(data.m2).replace(/\s*m(²|2)\s*$/i, '')} metros* para vivir a gusto`);
+  const ex = String(data.extras || '').split(/[,·;\n]+|\s+y\s+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+  for (let i = 0; i < ex.length; i += 2) f.push('Con ' + ex.slice(i, i + 2).map(e => `*${e.toLowerCase()}*`).join(' y '));
+  const pr = String(data.precio || '').trim().replace(/\s+€/, '€'); // «185.000€» va junto: que no se parta
+  if (pr) f.push(alq ? `Por *${pr}*${/mes/i.test(pr) ? '' : ' al mes'}` : `Por solo *${pr}*`);
+  f.push(`Este no va a durar *${alq ? 'nada' : 'mucho'}*`);
+  return f;
+}
+const FRASES_CONSEJO = ['¿Vas a *vender* tu casa?', 'No cometas *este error*', 'Ponerle un precio *demasiado alto*', 'Tu casa se *quema* en los portales', 'Y al final toca *bajar el precio*', 'Primero, una *valoración real*', 'Te la hacemos *gratis*. Escríbenos'];
+// Parte una frase en n trozos parecidos; las palabras destacadas siguen marcadas en su trozo.
+function trozosFrase(frase, n) {
+  const ws = []; parseRich(frase).forEach(k => { if (k.glue && ws.length) ws[ws.length - 1].w += k.w; else ws.push({ ...k }); });
+  n = Math.max(1, Math.min(n, ws.length));
+  const tot = ws.reduce((s, k) => s + k.w.length + 1, 0) || 1, out = Array.from({ length: n }, () => []); let acc = 0;
+  ws.forEach(k => { const L = k.w.length + 1; out[Math.min(n - 1, Math.floor((acc + L / 2) / tot * n))].push(k); acc += L; });
+  return out.filter(a => a.length).map(a => a.map(k => k.hi ? `*${k.w}*` : k.w).join(' '));
+}
+const durFrase = f => 0.35 + parseRich(f).length * 0.36; // lo que se tarda en decirla, más o menos
+const sfxTipo = n => String(n || '').replace(/-.*$/, '');
+const SFX_GAIN = { whoosh: 0.5, impacto: 0.7, pop: 0.35, camara: 0.4, monedas: 0.55, mensaje: 0.55, ding: 0.4, campana: 0.4, destello: 0.5, aplausos: 0.4, clic: 0.4, maquina: 0.4 };
+// Reparte el tiempo T de un grupo entre sus planos, según el texto de cada uno. lead: lo que tarda en empezar la voz.
+function repartirGrupo(shots, T, lead) {
+  const w = shots.map(c => Math.max(5, plainText(c.caption).length + 4)), sw = w.reduce((a, b) => a + b, 0), voz = Math.max(0.5, T - lead);
+  let d = shots.map((c, i) => voz * w[i] / sw + (i ? 0 : lead));
+  d = d.map(x => Math.max(0.7, x));
+  shots.forEach((c, i) => { // un vídeo no puede durar más que lo que queda de él
+    if (c.type !== 'video') return;
+    const cap = Math.max(0.5, (c.max - (c.trim || 0)) / (c.speed || 1) - 0.05);
+    if (d[i] > cap) { const sobra = d[i] - cap; d[i] = cap; const j = shots.findIndex((o, k) => k !== i && o.type === 'image'); if (j >= 0) d[j] += sobra; }
+  });
+  shots.forEach((c, i) => c.dur = Math.round(d[i] * 100) / 100);
+}
+function fitGroups(tail = 0.35) {
+  let n = 0;
+  clips.forEach((h, k) => {
+    if (!h.grupo || !h.cabeza) return;
+    const shots = clips.filter(c => c.grupo === h.grupo);
+    const T = h.vbuf ? voiceDelay(k) + h.vbuf.duration + tail : durFrase(h.voz) + 0.3;
+    repartirGrupo(shots, T, h.vbuf ? voiceDelay(k) : 0.15); n++;
+    if (k === 0 && data.ganchoAuto) data.ganchoDur = Math.round(clamp(T - 0.1, 1.6, 3.2) * 100) / 100; // el gancho dura lo que la primera frase
+  });
+  return n;
+}
+// Clip de la biblioteca: se carga una vez y se usan copias (no sale en «Medios»)
+async function stockClip(v) {
+  if (bibCache.has(v.nombre)) return bibCache.get(v.nombre);
+  const b = await (await fetch(v.archivo)).blob(), nC = clips.length, nL = library.length;
+  await addVideo(new File([b], v.nombre + '.mp4', { type: 'video/mp4' }));
+  const it = library[nL]; library.splice(nL); clips.splice(nC);
+  it.stock = v.nombre; it.sound = false; bibCache.set(v.nombre, it); return it;
+}
+async function sfxBuffer(name) {
+  if (sfxBufs.has(name)) return sfxBufs.get(name);
+  const bib = await loadBiblioteca(), e = bib.efectos.find(x => x.nombre === name); if (!e) return null;
+  ensureAudio(); const b = await actx.decodeAudioData(await (await fetch(e.archivo)).arrayBuffer());
+  sfxBufs.set(name, b); return b;
+}
+// Efectos de sonido del vídeo: cada clip puede llevar uno (c.sfx) y el cierre otro (data.sfxCierre)
+function sfxList() {
+  const out = [];
+  segs.forEach(s => {
+    const n = s.type === 'outro' ? data.sfxCierre : s.clip.sfx;
+    if (!n || n === 'whoosh') return; // «whoosh» a secas es el golpe de aire hecho por el editor (data.whoosh)
+    out.push({ at: Math.max(0, s.start - (sfxTipo(n) === 'whoosh' ? 0.2 : 0)), name: n, gain: SFX_GAIN[sfxTipo(n)] ?? 0.45 });
+  });
+  return out;
+}
+async function ensureSfx() { for (const e of sfxList()) { try { await sfxBuffer(e.name); } catch (err) { console.warn('efecto', e.name, err); } } }
+function startSfx(from) {
+  stopSfx(); const list = sfxList(); if (!list.length) return;
+  if (list.some(e => !sfxBufs.has(e.name))) ensureSfx(); // la próxima vez ya suenan
+  ensureAudio();
+  if (!sfxBus) { sfxBus = actx.createGain(); sfxBus.connect(actx.destination); sfxBus.connect(musicDest); }
+  sfxBus.gain.value = +$('sfxVol').value; const now = actx.currentTime + 0.03;
+  for (const e of list) {
+    const b = sfxBufs.get(e.name); if (!b || e.at + b.duration <= from) continue;
+    const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = b; g.gain.value = e.gain; src.connect(g); g.connect(sfxBus);
+    src.start(now + Math.max(0, e.at - from), Math.max(0, from - e.at)); sfxNodes.push(src);
+  }
+}
+function stopSfx() { sfxNodes.forEach(n => { try { n.stop(); } catch (e) {} }); sfxNodes = []; }
+
+// Tus fotos y vídeos: los de «Medios» y los que ya están en el vídeo (sin repetir, sin los de la biblioteca
+// y sin los que llevan «borrar» en el nombre, que tienen gente que no puede salir).
+function misMedios(stockNames = new Set((BIB ? BIB.videos : []).map(v => v.nombre + '.mp4'))) {
+  const vistos = new Set(), out = [];
+  for (const m of [...library, ...clips]) {
+    if (!(m.type === 'image' || m.type === 'video') || !m.el || m.stock || stockNames.has(m.name) || /borrar/i.test(m.name || '')) continue;
+    const key = m.url || m.el; if (vistos.has(key)) continue; vistos.add(key); out.push(m);
+  }
+  return out;
+}
+// El montaje: frases → grupos de planos con tus fotos y la biblioteca, música, efectos, gancho y cierre.
+async function montarSolo({ tipo = autoTipo, frases, musica = autoMus } = {}) {
+  const bib = await loadBiblioteca();
+  frases = (frases || []).map(s => s.trim()).filter(Boolean);
+  if (!frases.length) throw new Error('Escribe al menos una frase.');
+  const stockNames = new Set(bib.videos.map(v => v.nombre + '.mp4'));
+  const mios = misMedios(stockNames);
+  if (tipo === 'piso' && !mios.length) throw new Error('Para un piso necesito sus fotos o vídeos. Arrástralos al editor (pestaña Medios) y vuelve a pulsar.');
+  if (playing) pause();
+  pushUndo(); autoVez++;
+  // vídeos de la biblioteca que se pueden usar: en un piso, nunca estancias de otra casa (sería engañar), solo ideas
+  const vale = v => tipo === 'piso' ? v.uso !== 'piso' : true;
+  const usados = new Map(), mioUsos = new Map(); let mi = 0;
+  const elegir = frase => {
+    const t = norm(frase); let best = null, bs = 0;
+    for (const v of bib.videos) {
+      if (!vale(v)) continue;
+      const s = v.etiquetas.reduce((a, e) => a + (tagRe(e).test(t) ? (e.length > 4 ? 2 : 1) : 0), 0) - (usados.get(v.nombre) || 0) * 3;
+      if (s > bs) { bs = s; best = v; }
+    }
+    return best;
+  };
+  const RELLENO = ['agente-ensena', 'plano-casa', 'movil-redes', 'calculadora', 'cartel-se-vende', 'entrega-llaves', 'familia-mira-casa', 'casa-moderna', 'pareja-feliz-casa', 'firma', 'apreton-manos', 'ciudad-atardecer', 'salon-minimalista', 'reloj', 'mudanza-cajas'];
+  const relleno = () => { const v = RELLENO.map(n => bib.videos.find(x => x.nombre === n)).filter(Boolean).sort((a, b) => (usados.get(a.nombre) || 0) - (usados.get(b.nombre) || 0))[0]; return v; };
+  const base = { caption: '', voz: '', chip: '', icon: '', efecto: 'ninguno', filtro: 'ninguno', sfx: null, subs: null, vbuf: null, speed: 1, fit: 'cover', fx: 0.5, fy: 0.5, zoom: 1 };
+  const deMios = () => { // tus fotos en orden; si se repiten, con otro encuadre
+    const m = mios[mi % mios.length]; mi++; const u = mioUsos.get(m) || 0; mioUsos.set(m, u + 1);
+    const enc = u ? { zoom: 1.35 + 0.1 * (u % 2), fx: u % 2 ? 0.35 : 0.65 } : {};
+    return cloneClip(m, { ...base, trim: m.type === 'video' ? ((m.trim || 0) + 1.5 * u) % Math.max(0.1, m.max - 1.5) : 0, motion: m.type === 'image' ? (u % 2 ? 'zoom' : 'auto') : 'fijo', blur: m.blur || null, sound: false, ...enc });
+  };
+  const deStock = async v => { usados.set(v.nombre, (usados.get(v.nombre) || 0) + 1); const it = await stockClip(v); return cloneClip(it, { ...base, trim: v.desde || 0.5, motion: 'fijo', sound: false, stock: v.nombre }); };
+  const nuevos = [];
+  for (let k = 0; k < frases.length; k++) {
+    const f = frases[k], n = Math.max(1, Math.min(4, Math.round(durFrase(f) / 1.3))), partes = trozosFrase(f, n), g = 'g' + autoVez + '-' + k;
+    const ideas = elegir(f); let usadaIdea = false; const shots = [];
+    for (let j = 0; j < partes.length; j++) {
+      let c;
+      if (tipo === 'piso') { // tus fotos, y como mucho un plano de idea por frase (precio, WhatsApp, llaves…)
+        if (ideas && !usadaIdea && j === partes.length - 1 && partes.length > 1 || ideas && !usadaIdea && partes.length === 1 && k > 0 && /€|precio|whatsapp|escr|llam|durar|llave/i.test(norm(f))) { c = await deStock(ideas); usadaIdea = true; }
+        else c = deMios();
+      } else { // consejo: imágenes de la biblioteca; tus fotos o vídeos al principio y al final
+        if (mios.length && (k === 0 && j === 0 || k === frases.length - 1 && j === partes.length - 1)) c = deMios();
+        else { const v = !usadaIdea && ideas ? ideas : (elegir(partes[j]) || relleno()); if (v === ideas) usadaIdea = true; c = await deStock(v); }
+      }
+      c.caption = partes[j]; c.grupo = g; c.cabeza = j === 0;
+      if (j === 0) c.voz = f;
+      shots.push(c);
+    }
+    // efectos: golpe al empezar, whoosh en cada frase, foto = cámara, idea = pop; monedas en el precio, mensaje en WhatsApp
+    shots.forEach((c, j) => { c.sfx = j === 0 ? (k === 0 ? 'impacto-grave' : (k % 2 ? 'whoosh-rapido' : 'whoosh-cine')) : (c.stock ? 'pop-whoosh' : (j % 2 ? 'camara' : null)); });
+    const nf = norm(f);
+    if (/€|precio|euros|\d\.\d{3}/.test(nf)) { shots[0].sfx = 'monedas'; shots[0].efecto = 'flash'; }
+    else if (/whatsapp|escrib|llama|mensaje/.test(nf)) shots[shots.length - 1].sfx = 'mensaje';
+    if (k === frases.length - 1) shots[shots.length - 1].efecto = 'destellos';
+    repartirGrupo(shots, durFrase(f) + 0.3, 0.15);
+    nuevos.push(...shots);
+  }
+  clips.forEach(c => { if (c.type === 'video' && c.el) c.el.pause(); });
+  clips = nuevos; selectedId = null;
+  // estilo de vuestros reels: gancho arriba y abajo, subtítulos Anton de 2-3 palabras, cortes secos
+  styleKey = 'reel'; setTrans('corte');
+  const g0 = plainText(frases[0]);
+  Object.assign(data, {
+    modo: tipo === 'piso' ? 'inmueble' : 'historia', sinPortada: true, sinFicha: true, whoosh: false, logo: false, cierreDur: 3.2,
+    ganchoArriba: g0, ganchoAbajo: tipo === 'piso' ? (data.precio || '¿LO VEMOS?') : '¡OJO!', ganchoAuto: true,
+    ganchoDur: Math.round(clamp(durFrase(frases[0]) + 0.2, 1.6, 3.2) * 100) / 100,
+    hCierre: tipo === 'piso' ? data.hCierre : 'Escríbenos por WhatsApp', hEtiqueta: '', sfxCierre: 'destello-whoosh',
+  });
+  outroVoice = null;
+  // música libre según el tipo de reel
+  const animo = musica !== 'auto' ? musica : tipo === 'piso' ? 'alegre' : 'energia';
+  const lista = bib.musica.filter(m => m.animo === animo), tema = lista[(autoVez - 1) % lista.length] || bib.musica[0];
+  const mb = await (await fetch(tema.archivo)).blob(); loadMusic(new File([mb], tema.titulo + ' (Mixkit).mp3', { type: 'audio/mpeg' }));
+  $('musicVol').value = 0.7;
+  saveData(); fillForm(); renderStyles(); renderTrans(); afterChange(); await ensureSfx(); setTime(0);
+  return { planos: clips.length, frases: frases.length, musica: tema.titulo + ' · ' + tema.autor, segundos: +total.toFixed(1), tuyas: clips.filter(c => !c.stock).length };
+}
+
+// Ventana de «Montar solo»
+function autoFillFrases(force) {
+  const ta = $('autoFrases');
+  if (force || !ta.value.trim() || ta.dataset.auto === '1') { ta.value = (autoTipo === 'piso' ? frasesPiso() : FRASES_CONSEJO).join('\n'); ta.dataset.auto = '1'; }
+  const n = misMedios().length;
+  $('autoNota').innerHTML = autoTipo === 'piso'
+    ? (n ? `Uso <b>tus ${n} fotos y vídeos</b> del piso. De la biblioteca solo pongo ideas (precio, llaves, WhatsApp), nunca estancias de otra casa.` : '<b style="color:#E0322B">Primero arrastra aquí las fotos del piso.</b>')
+    : `Uso vídeos de la biblioteca libre${n ? ` y <b>tus ${n} fotos o vídeos</b> al principio y al final` : ''}.`;
+  document.querySelectorAll('#autoDlg [data-tipo]').forEach(b => b.classList.toggle('on', b.dataset.tipo === autoTipo));
+  document.querySelectorAll('#autoDlg [data-mus]').forEach(b => b.classList.toggle('on', b.dataset.mus === autoMus));
+}
+$('btnAuto').onclick = async () => { try { await loadBiblioteca(); } catch (e) {} autoFillFrases(false); $('autoDlg').showModal(); };
+document.querySelectorAll('#autoDlg [data-tipo]').forEach(b => b.onclick = () => { autoTipo = b.dataset.tipo; autoFillFrases(true); });
+document.querySelectorAll('#autoDlg [data-mus]').forEach(b => b.onclick = () => { autoMus = b.dataset.mus; autoFillFrases(false); });
+$('autoFrases').oninput = () => { $('autoFrases').dataset.auto = '0'; };
+$('autoRehacer').onclick = () => autoFillFrases(true);
+$('autoCancel').onclick = () => $('autoDlg').close();
+$('autoGo').onclick = async () => {
+  const btn = $('autoGo'); btn.disabled = true; btn.textContent = 'Montando…';
+  try {
+    const r = await montarSolo({ frases: $('autoFrases').value.split('\n') });
+    $('autoDlg').close();
+    toast(`¡Montado! ${r.planos} planos y música «${r.musica}». Ahora pulsa «🎙 Grabar mi voz».`);
+    $('btnRecTop').classList.add('pulse'); setTimeout(() => $('btnRecTop').classList.remove('pulse'), 9000);
+  } catch (e) { $('autoNota').innerHTML = '<b style="color:#E0322B">' + escapeHtml(e.message) + '</b>'; }
+  btn.disabled = false; btn.textContent = '✨ Montar';
+};
+$('sfxVol').oninput = () => { if (sfxBus) sfxBus.gain.value = +$('sfxVol').value; };
 /* ---------- Arranque ---------- */
 buildSegs(); renderTimeline(); render(); renderStickers(); renderFx(); renderTrans();
 document.fonts.ready.then(render);
-['400 80px Anton', '800 80px Montserrat', '600 40px Montserrat', '600 40px Inter', '700 80px "Playfair Display"', 'italic 500 60px "Playfair Display"', 'italic 700 80px "Playfair Display"', '900 80px Montserrat'].forEach(f => document.fonts.load(f).then(() => { if (!playing) render(); }).catch(() => {}));
+['400 80px Anton', '300 80px Montserrat', '800 80px Montserrat', '600 40px Montserrat', '600 40px Inter', '700 80px "Playfair Display"', 'italic 500 60px "Playfair Display"', 'italic 700 80px "Playfair Display"', '900 80px Montserrat'].forEach(f => document.fonts.load(f).then(() => { if (!playing) render(); }).catch(() => {}));
 </script>
 </body>
 </html>
